@@ -37,10 +37,10 @@ Central to the design is a **universal, quick-release modular payload platform**
 
 ### Commercial Products and State-of-the-Art
 
-- **TurtleBot 4 Standard / Lite (Clearpath Robotics):** Standard mobile robotics research platform based on iRobot Create 3; however, it lacks holonomic omnidirectional movement and has limited payload modularity for home tasks.
-- **AgileX Robotics LIMO:** Multi-modal steering mobile robot, capable of omniwheel operation, but expensive and designed strictly as a small desktop lab unit rather than a functional domestic carrier.
-- **Temi Personal Robot:** Commercial autonomous domestic assistant, but features a fixed, non-modular screen and differential wheels that cannot carry arbitrary top payloads or perform lateral strafing.
-- **Labrador Systems Retriever:** Assistive indoor delivery robot for elderly care; effective but relies on a proprietary, non-modular lift mechanism with high commercial cost.
+- [**TurtleBot 4 Standard / Lite (Clearpath Robotics):**](https://en.autoxing.com/product/heavy-load-amr?gad_source=1&gad_campaignid=21383554697&gclid=CjwKCAjwifjVBhBKEiwAYx4K9LOuvqx6bsZ7vhTcN8fBSr-sbEiZvrpq2OUl94ZtwzorMH_Qwe0rTRoCBukQAvD_BwE) Standard mobile robotics research platform based on iRobot Create 3; however, it lacks holonomic omnidirectional movement and has limited payload modularity for home tasks.
+- [**AgileX Robotics LIMO:**](https://global.agilex.ai/products/limo-corot) Multi-modal steering mobile robot, capable of omniwheel operation, but expensive and designed strictly as a small desktop lab unit rather than a functional domestic carrier.
+- [**Temi Personal Robot:**](https://www.robotemi.com/?srsltid=AU7gw4X2pbWyHmxhEkfAXyUV47S3XF9Bw6CkKPccoL9U0KAwSWC0qRxt) Commercial autonomous domestic assistant, but features a fixed, non-modular screen and differential wheels that cannot carry arbitrary top payloads or perform lateral strafing.
+- [**Labrador Systems Retriever:**](https://labradorsystems.com/) Assistive indoor delivery robot for elderly care; effective but relies on a proprietary, non-modular lift mechanism with high commercial cost.
 
 ---
 
@@ -102,9 +102,9 @@ Central to the design is a **universal, quick-release modular payload platform**
 | **Base Outer Diameter** | $\le 400\text{ mm}$ | Fi1ts comfortably between chair legs and through 700 mm domestic doors |
 | **Chassis Height (without payload)** | $\le 200\text{ mm}$ | Permits low-profile docking under sofas and tables |
 | **Base Curb Weight** | $6.0\text{ kg}$ | Portable by one person, sufficient mass for floor traction |
-| **Rated Payload Capacity** | $\ge 3.0\text{ kg}$ | Accommodates multi-DOF manipulator arm (1–2 kg) or couple of beverages|
+| **Rated Payload Capacity** | $\le 3.0\text{ kg}$ | Accommodates multi-DOF manipulator arm (1–2 kg) or couple of beverages|
 | **Max Linear Velocity ($v_{xy}$)** | $0.5 - 0.8\text{ m/s}$ | Safe domestic walking speed, fast enough for practical transport |
-| **Max Rotational Velocity ($\omega_z$)** | $\ge 1.5\text{ rad/s}$ ($~85^\circ/\text{s}$) | Fast reorientation in tight corners |
+| **Max Rotational Velocity ($\omega_z$)** | $\le 1.5\text{ rad/s}$ ($~85^\circ/\text{s}$) | Fast reorientation in tight corners |
 | **Turning Radius** | $0.0\text{ mm}$ (True Holonomic) | Pure lateral translation without turning body |
 | **Continuous Battery Runtime** | $\ge 60\text{ minutes}$ | Tested under continuous motion with 2 kg payload |
 | **Obstacle / Threshold Clearance** | $\ge 8\text{ mm}$ | Crosses standard carpet edges and room transition thresholds |
