@@ -42,7 +42,7 @@ Our project team consists of **8 multidisciplinary engineers**. Each member take
 
 | # | Name | Title / Primary Role | Key Responsibilities | GitHub / Contact |
 |---|------|----------------------|----------------------|------------------|
-| 1 | **Abdullah Naci Bodur** | Project Manager & Systems Integration Lead | Project scheduling, milestone tracking, team coordination, system architecture, budget management | [@abdullahnb1](https://github.com/abdullahnb1) |
+| 1 | **Abdullah Naci Bodur** | - | - | [@abdullahnb1](https://github.com/abdullahnb1) |
 | 2 | *[Team Member 2]* | Mechanical Design & CAD Lead | 3D CAD modeling, assembly hierarchy, GD&T, exploded views, and technical drawings | *[GitHub / Email]* |
 | 3 | *[Team Member 3]* | Structural & Kinematics Engineer | Finite Element Analysis (FEA), stress/strain verification, kinematic and dynamic motion analysis | *[GitHub / Email]* |
 | 4 | *[Team Member 4]* | Electronics & Actuation Lead | Motor and actuator selection, power management, sensor interfacing, PCB design & wiring harnesses | *[GitHub / Email]* |
