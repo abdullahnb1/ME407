@@ -35,21 +35,6 @@ Central to the design is a **universal, quick-release modular payload platform**
 
 ---
 
-### Video Links and Example Projects
-
-- **TurtleBot 4 / iRobot Create 3 Platform (Benchmark Academic Service Base):**  
-  https://www.youtube.com/watch?v=0kF6x4Bv71c
-- **AgileX LIMO / Scout Omni-directional Research Platform:**  
-  https://www.youtube.com/watch?v=b4O6N8mI3q8
-- **Hello Robot Stretch — Lightweight Home Mobile Manipulator:**  
-  https://www.youtube.com/watch?v=oEeV8Ckgv2w
-- **Omniwheel / Mecanum Kinematics and Domestic Agility Demonstrations:**  
-  https://www.youtube.com/watch?v=u-XabXlK_pA
-- **KUKA youBot — Modular Omnidirectional Mobile Manipulator Concept:**  
-  https://www.youtube.com/watch?v=tTfqhRz1hR8
-
----
-
 ### Commercial Products and State-of-the-Art
 
 - **TurtleBot 4 Standard / Lite (Clearpath Robotics):** Standard mobile robotics research platform based on iRobot Create 3; however, it lacks holonomic omnidirectional movement and has limited payload modularity for home tasks.
@@ -119,7 +104,7 @@ Central to the design is a **universal, quick-release modular payload platform**
 
 | Parameter | Target Specification | Verification / Justification |
 |:---|:---:|:---|
-| **Base Outer Diameter** | $\le 400\text{ mm}$ | Fits comfortably between chair legs and through 700 mm domestic doors |
+| **Base Outer Diameter** | $\le 400\text{ mm}$ | Fi1ts comfortably between chair legs and through 700 mm domestic doors |
 | **Chassis Height (without payload)** | $\le 140\text{ mm}$ | Permits low-profile docking under sofas and tables |
 | **Base Curb Weight** | $6.0 - 8.5\text{ kg}$ | Portable by one person, sufficient mass for floor traction |
 | **Rated Payload Capacity** | $\ge 3.0\text{ kg}$ | Accommodates multi-DOF manipulator arm (1–2 kg) or couple of beverages|
