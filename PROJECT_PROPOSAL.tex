@@ -1,0 +1,205 @@
+\documentclass[11pt,a4paper]{article}
+
+% --- Packages ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[colorlinks=true,linkcolor=blue!70!black,urlcolor=blue!70!black,citecolor=blue!70!black]{hyperref}
+
+% --- Page Style & Headers ---
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small \textbf{ME 407} Mechanical Engineering Design --- Fall 2026--2027}
+\rhead{\small Project Proposal}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.5pt}
+
+% --- Section Styling ---
+\titleformat{\section}{\large\bfseries\color{blue!80!black}}{\thesection}{1em}{}[\titlerule]
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection}{1em}{}
+\setlist{topsep=2pt,itemsep=2pt,parsep=1pt}
+
+\begin{document}
+
+% --- Document Title Header ---
+\begin{center}
+    {\Large \textbf{ME 407 Mechanical Engineering Design --- 2026--2027 Fall}}\\[0.4em]
+    {\LARGE \textbf{Project Proposal: Design of a Modular Omniwheel Autonomous Mobile Robot for Domestic Assistance and Indoor Transport}}\\[0.8em]
+    \rule{\linewidth}{1pt}\\[0.5em]
+    \begin{tabular}{rl}
+        \textbf{Course:} & ME 407 Mechanical Engineering Design \\
+        \textbf{Academic Term:} & Fall 2026--2027 \\
+        \textbf{Project Group:} & Group Proposal (8 Members) \\
+        \textbf{Project Sponsor:} & METU ROMER (Center for Robotics and Artificial Intelligence) \\
+    \end{tabular}
+\end{center}
+\vspace{0.5em}
+
+% --- Section 1: Definition of the Problem ---
+\section{Definition of the Problem}
+
+In recent years, robotics has steadily transitioned from structured industrial environments into unstructured human living spaces. In domestic environments, robotic systems are increasingly deployed to alleviate daily household chores, provide excess free time for families, and offer critical assistive care for the elderly and individuals with reduced mobility. Current literature and commercial markets feature various robotic arms, automated floor vacuum cleaners, and service platforms.
+
+However, existing domestic and service robotics solutions suffer from significant shortcomings:
+\begin{enumerate}[label=\textbf{\arabic*.}]
+    \item \textbf{Prohibitively Expensive or Excessively Industrial:} Most capable mobile bases available for development (such as industrial AGVs or research platforms like Clearpath or TurtleBot 4) cost thousands of dollars, feature harsh, industrial sheet-metal styling, and are acoustically disruptive.
+    \item \textbf{Intrusive Aesthetics and Acoustic Noise:} Home occupants are reluctant to integrate intimidating, utilitarian machinery into living rooms or bedrooms. Domestic robots must operate with whisper-quiet acoustics and integrate harmoniously into warm home interiors without appearing menacing.
+    \item \textbf{Monolithic, Closed Architectures:} Existing consumer robots are single-purpose (e.g., a robotic vacuum cannot carry items or hold an arm). If a family needs an assistive manipulator, an indoor courier, or a mobile mapping sensor, they are forced to purchase multiple costly, disparate devices. Furthermore, when an updated manipulator or sensor is introduced, the entire robot must be replaced because the chassis and payload cannot be decoupled.
+    \item \textbf{Kinematic Maneuverability Limits in Tight Spaces:} Conventional two-wheel differential drive or Ackermann steering robots require substantial clearance and non-zero turning radii to navigate around furniture, chairs, tight corridor corners, and narrow domestic doorways.
+\end{enumerate}
+
+To address these challenges, our team proposes the design, fabrication, and validation of a \textbf{Modular Omniwheel Autonomous Mobile Vehicle} tailored specifically for home environments. The robot utilizes an omnidirectional chassis (employing a 3-wheel or 4-wheel omni/mecanum drive configuration) to achieve full 3-DOF holonomic planar motion---translating laterally, diagonally, and rotating simultaneously with zero turning radius.
+
+Central to the design is a \textbf{universal, quick-release modular payload platform}. The top deck features standardized mechanical mounting points, a regulated multi-voltage power bus, and a high-speed communication interface. Depending on user needs, the vehicle can be rapidly reconfigured to support:
+\begin{itemize}[label=\textbullet]
+    \item \textbf{A ``Getir-Götür'' (Fetch \& Carry) Domestic Courier:} Equipped with an anti-slip serving tray or carrier bin to silently transport meals, beverages, medication, laundry, or groceries between rooms.
+    \item \textbf{An Assistive Robotic Manipulator:} Mounting a lightweight multi-DOF robotic arm to assist with household tidying, opening low cabinets, or retrieving fallen objects for elderly users.
+    \item \textbf{An Autonomous Mapping \& SLAM Unit:} Integrating 2D/3D LiDAR and depth cameras to generate high-resolution floor plans, inspect home safety, and navigate obstacles autonomously.
+    \item \textbf{A Low-Profile Standby Base:} Removing tall payloads enables the compact robot to automatically dock and recharge underneath low-clearance tables, sofas, or beds when idle.
+\end{itemize}
+
+% --- Conceptual Design Visualization ---
+\vspace{0.8em}
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.78\linewidth]{3-Images/project_proposal_concept.jpg}
+    \caption{Conceptual rendering of the modular domestic omniwheel autonomous vehicle operating in a living room, highlighting the low-profile omnidirectional base, domestic aesthetic trim, quick-release modular deck, detachable beverage tray, and compact robotic manipulator.}
+    \label{fig:concept_render}
+\end{figure}
+
+% --- Section 2: Commercial Products and State-of-the-Art ---
+\section{Commercial Products and State-of-the-Art}
+
+\begin{itemize}[label=\textbullet]
+    \item \href{https://en.autoxing.com/product/heavy-load-amr?gad_source=1&gad_campaignid=21383554697&gclid=CjwKCAjwifjVBhBKEiwAYx4K9LOuvqx6bsZ7vhTcN8fBSr-sbEiZvrpq2OUl94ZtwzorMH_Qwe0rTRoCBukQAvD_BwE}{\textbf{TurtleBot 4 Standard / Lite (Clearpath Robotics):}} Standard mobile robotics research platform based on iRobot Create 3; however, it lacks holonomic omnidirectional movement and has limited payload modularity for home tasks.
+    \item \href{https://global.agilex.ai/products/limo-corot}{\textbf{AgileX Robotics LIMO:}} Multi-modal steering mobile robot, capable of omniwheel operation, but expensive and designed strictly as a small desktop lab unit rather than a functional domestic carrier.
+    \item \href{https://www.robotemi.com/?srsltid=AU7gw4X2pbWyHmxhEkfAXyUV47S3XF9Bw6CkKPccoL9U0KAwSWC0qRxt}{\textbf{Temi Personal Robot:}} Commercial autonomous domestic assistant, but features a fixed, non-modular screen and differential wheels that cannot carry arbitrary top payloads or perform lateral strafing.
+    \item \href{https://labradorsystems.com/}{\textbf{Labrador Systems Retriever:}} Assistive indoor delivery robot for elderly care; effective but relies on a proprietary, non-modular lift mechanism with high commercial cost.
+\end{itemize}
+
+% --- Section 3: Intended Users, Applications & Project Sponsor ---
+\section{Intended Users, Applications \& Project Sponsor}
+
+\begin{itemize}[label=\textbullet]
+    \item \textbf{Project Sponsor --- METU ROMER (Center for Robotics and Artificial Intelligence):} \\
+    The project is officially sponsored by \textbf{METU ROMER}. ROMER will provide all mechanical manufacturing support (CNC milling, laser cutting, turning, 3D printing), electronic drive components, motors, encoders, rechargeable battery packs, sensors (LiDAR, depth camera), onboard compute modules, and access to indoor robotics testing facilities.
+    \item \textbf{Intended Users and Applications:}
+    \begin{enumerate}[label=\textbf{\arabic*.}]
+        \item \textbf{Elderly Individuals and People with Reduced Mobility:} Autonomous transport of daily medication, glasses, water, and lightweight items directly to armchairs or bedsides without requiring repeated standing.
+        \item \textbf{Smart Home Households:} Everyday chore offloading---acting as a silent indoor courier (``getir-götür'') carrying laundry baskets, snacks, or groceries from the entrance to the kitchen.
+        \item \textbf{Robotics Researchers \& Makers:} A reliable, low-cost, open-interface holonomic base that accepts customized manipulator arms, sensor arrays, or specialized tooling without redesigning the drivetrain.
+    \end{enumerate}
+\end{itemize}
+
+% --- Section 4: Main Functions the Product Must Perform ---
+\section{Main Functions the Product Must Perform}
+
+\begin{enumerate}[label=\textbf{\arabic*.}]
+    \item \textbf{Holonomic 3-DOF Locomotion:} Translate in any planar direction ($x, y$) and rotate ($\theta$) independently and concurrently with smooth velocity transitions.
+    \item \textbf{Zero-Radius Turning in Constrained Spaces:} Navigate through tight 700~mm interior doorways and negotiate narrow gaps between furniture without repositioning maneuvers.
+    \item \textbf{Autonomous Navigation and Obstacle Avoidance:} Sense dynamic obstacles (pets, human feet, toys) and adjust trajectory safely in real-time.
+    \item \textbf{Regulated Auxiliary Power \& Data Delivery:} Provide protected 5V, 12V, and 24V DC power rails and serial/USB communication to energized payloads directly through the top plate.
+    \item \textbf{Smooth, Spill-Resistant Motion Control:} Implement acceleration-limited motion profiles to prevent liquid spills when carrying beverages.
+\end{enumerate}
+
+% --- Section 5: Project Requirements ---
+\section{Project Requirements}
+
+\subsection{Mechanical \& Structural Requirements}
+\begin{itemize}[label=\textbullet]
+    \item The vehicle chassis must support a minimum payload capacity of \textbf{3.0 kg} mounted on the top plate while preserving structural rigidity.
+    \item The drivetrain must utilize omnidirectional wheels (omniwheels or mecanum wheels) arranged in a balanced configuration (3-wheel 120$^\circ$ or 4-wheel orthogonal/mecanum) with independent suspension or compliant mounting to ensure continuous all-wheel ground contact over uneven floor tiles.
+    \item The overall footprint must be compact (maximum outer diameter $\le 420\text{ mm}$, base height $\le 200\text{ mm}$) to easily clear domestic furniture and standard door thresholds.
+    \item The chassis must be capable of traversing interior floor transitions and door thresholds up to \textbf{8 mm} in height (carpets, door sills) without bottoming out or jamming.
+\end{itemize}
+
+\subsection{Electrical \& Actuation Requirements}
+\begin{itemize}[label=\textbullet]
+    \item Each omniwheel must be independently driven by a high-torque, low-noise DC geared motor equipped with quadrature optical or magnetic encoders.
+    \item The system must be powered by an internal rechargeable battery pack (e.g., 24V Li-ion or $\text{LiFePO}_4$) providing at least \textbf{60 minutes} of active operational runtime under a nominal 2~kg payload.
+    \item An integrated Power Distribution Board (PDB) must supply regulated power rails (\textbf{5V @ 3A}, \textbf{12V @ 5A}, and unregulated \textbf{24V battery bus}) through a standardized top-deck connector for active payloads.
+    \item Battery management with low-voltage cutoff, overcurrent protection, and an external charging port must be integrated.
+\end{itemize}
+
+\subsection{Software \& Control Requirements}
+\begin{itemize}[label=\textbullet]
+    \item Low-level microcontroller firmware (e.g., STM32 / ESP32) executing closed-loop PID velocity control for motors.
+    \item Implementation of forward and inverse kinematics for holonomic omniwheel motion, converting desired velocity commands $(v_x, v_y, \omega_z)$ to individual wheel speeds.
+    \item Autonomous controller (onboard Single Board Computer such as Raspberry Pi / Jetson running ROS2 or micro-ROS) interfacing with obstacle sensors (2D LiDAR / ToF / Ultrasonic) for mapping, path planning, and collision avoidance.
+\end{itemize}
+
+\subsection{Safety \& Ergonomic Requirements}
+\begin{itemize}[label=\textbullet]
+    \item \textbf{Physical Safety:} Soft-edged perimeter bumper or rubberized edging to protect home furniture and baseboards from scuffs or impact damage.
+    \item Easily accessible hardware Emergency Stop (E-Stop) button.
+    \item Software-enforced speed and acceleration limits to eliminate tipping hazards and prevent beverage spillage during transit.
+\end{itemize}
+
+\subsection{Bonus Features}
+\begin{itemize}[label=\textbullet]
+    \item \textbf{Automatic Inductive or Contact Docking:} Self-docking charging station capability when the battery falls below 20\%.
+    \item \textbf{Voice or Gesture Command Integration:} Simple speech command triggering for basic ``come here'' or ``go home'' domestic tasks.
+\end{itemize}
+
+% --- Section 6: Initial Design Specifications ---
+\section{Initial Design Specifications}
+
+\begin{table}[htbp]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{\linewidth}{p{4.8cm} c X}
+        \toprule
+        \textbf{Parameter} & \textbf{Target Specification} & \textbf{Verification / Justification} \\
+        \midrule
+        \textbf{Base Outer Diameter} & $\le 400\text{ mm}$ & Fits comfortably between chair legs and through 700~mm domestic doors \\
+        \textbf{Chassis Height (without payload)} & $\le 200\text{ mm}$ & Permits low-profile docking under sofas and tables \\
+        \textbf{Base Curb Weight} & $6.0\text{ kg}$ & Portable by one person, sufficient mass for floor traction \\
+        \textbf{Rated Payload Capacity} & $\le 3.0\text{ kg}$ & Accommodates multi-DOF manipulator arm (1--2~kg) or couple of beverages \\
+        \textbf{Max Linear Velocity ($v_{xy}$)} & $0.5 - 0.8\text{ m/s}$ & Safe domestic walking speed, fast enough for practical transport \\
+        \textbf{Max Rotational Velocity ($\omega_z$)} & $\le 1.5\text{ rad/s}$ ($\sim 85^\circ/\text{s}$) & Fast reorientation in tight corners \\
+        \textbf{Turning Radius} & $0.0\text{ mm}$ (True Holonomic) & Pure lateral translation without turning body \\
+        \textbf{Continuous Battery Runtime} & $\ge 60\text{ minutes}$ & Tested under continuous motion with 2~kg payload \\
+        \textbf{Obstacle / Threshold Clearance} & $\ge 8\text{ mm}$ & Crosses standard carpet edges and room transition thresholds \\
+        \textbf{Auxiliary Power Outputs} & 5V (3A), 12V (5A), 24V unregulated & Standard power for cameras, microcontrollers, and arm servos \\
+        \bottomrule
+    \end{tabularx}
+    \caption{Initial engineering design specifications and targets.}
+    \label{tab:specs}
+\end{table}
+
+% --- Section 7: Design Criteria ---
+\section{Design Criteria}
+
+\begin{enumerate}[label=\textbf{\arabic*.}]
+    \item \textbf{Holonomic Maneuverability \& Kinematic Agility:} Capability to translate simultaneously along any planar vector and rotate with high positional accuracy.
+    \item \textbf{Modularity \& Reconfigurability:} Mechanical, electrical, and data interface simplicity, allowing non-expert users to swap payloads cleanly.
+    \item \textbf{Domestic Friendliness \& Acoustic Discretion:} Sleek consumer aesthetics (matte finishes, organic contours) combined with whisper-quiet gearboxes to prevent domestic annoyance.
+    \item \textbf{Structural Rigidity \& Payload Stability:} Low center of mass, deflection-free chassis plates under dynamic loading, and acceleration smoothing to prevent cargo tipping.
+    \item \textbf{Human \& Furniture Safety:} Compliant perimeter bumper, fail-safe electronic brakes, obstacle stopping distance $< 150\text{ mm}$.
+    \item \textbf{Feasibility \& Full Sponsor Support:} Full backing by \textbf{METU ROMER} for all components, sensors, actuators, and manufacturing processes (laser cutting, CNC milling, turning, 3D printing), ensuring complete technical and budget feasibility within the semester.
+\end{enumerate}
+
+% --- Section 8: Extent of Support & Sponsorship (METU ROMER) ---
+\section{Extent of Support \& Sponsorship (METU ROMER)}
+
+\begin{itemize}[label=\textbullet]
+    \item \textbf{Industrial \& Research Sponsor --- METU ROMER:}
+    \begin{itemize}[label=--]
+        \item \textbf{Component \& Hardware Provision:} ROMER will provide all active and passive components---including geared DC motors with encoders, motor driver modules, rechargeable battery packs with BMS, onboard computer (ROS2 SBC), microcontrollers (STM32/ESP32), 2D LiDAR, and depth sensors.
+        \item \textbf{Manufacturing Facilities:} Full access to ROMER prototyping laboratories and equipment (precision CNC milling, laser cutting, lathe turning, industrial 3D printing).
+        \item \textbf{Testing \& Indoor Arena:} Access to ROMER indoor robotics test environments and motion tracking facilities for validating odometry, obstacle avoidance, and holonomic kinematics.
+        \item \textbf{Technical Mentorship:} Guidance and technical alignment from ROMER research engineers.
+    \end{itemize}
+\end{itemize}
+
+\end{document}
