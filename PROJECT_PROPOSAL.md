@@ -59,11 +59,9 @@ Central to the design is a **universal, quick-release modular payload platform**
 
 1. **Holonomic 3-DOF Locomotion:** Translate in any planar direction ($x, y$) and rotate ($\theta$) independently and concurrently with smooth velocity transitions.
 2. **Zero-Radius Turning in Constrained Spaces:** Navigate through tight 700 mm interior doorways and negotiate narrow gaps between furniture without repositioning maneuvers.
-3. **Standardized Quick-Release Payload Interface:** Allow an operator to manually mount or swap top payloads (tray, arm, sensor pod) in less than 60 seconds without complex hand tools.
-4. **Autonomous Navigation and Obstacle Avoidance:** Sense dynamic obstacles (pets, human feet, toys) and adjust trajectory safely in real-time.
-5. **Regulated Auxiliary Power & Data Delivery:** Provide protected 5V, 12V, and 24V DC power rails and serial/USB communication to energized payloads directly through the top plate.
-6. **Smooth, Spill-Resistant Motion Control:** Implement acceleration-limited motion profiles to prevent liquid spills when carrying beverages.
-7. **Whisper-Quiet Domestic Operation:** Maintain motor and drivetrain noise below standard ambient conversation levels to ensure unobtrusive integration into the living space.
+3. **Autonomous Navigation and Obstacle Avoidance:** Sense dynamic obstacles (pets, human feet, toys) and adjust trajectory safely in real-time.
+4. **Regulated Auxiliary Power & Data Delivery:** Provide protected 5V, 12V, and 24V DC power rails and serial/USB communication to energized payloads directly through the top plate.
+5. **Smooth, Spill-Resistant Motion Control:** Implement acceleration-limited motion profiles to prevent liquid spills when carrying beverages.
 
 ---
 
@@ -72,24 +70,21 @@ Central to the design is a **universal, quick-release modular payload platform**
 #### Mechanical & Structural Requirements
 - The vehicle chassis must support a minimum payload capacity of **3.0 kg** mounted on the top plate while preserving structural rigidity.
 - The drivetrain must utilize omnidirectional wheels (omniwheels or mecanum wheels) arranged in a balanced configuration (3-wheel 120° or 4-wheel orthogonal/mecanum) with independent suspension or compliant mounting to ensure continuous all-wheel ground contact over uneven floor tiles.
-- The overall footprint must be compact (maximum outer diameter $\le 420\text{ mm}$, base height $\le 140\text{ mm}$) to easily clear domestic furniture and standard door thresholds.
+- The overall footprint must be compact (maximum outer diameter $\le 420\text{ mm}$, base height $\le 200\text{ mm}$) to easily clear domestic furniture and standard door thresholds.
 - The chassis must be capable of traversing interior floor transitions and door thresholds up to **8 mm** in height (carpets, door sills) without bottoming out or jamming.
-- The top deck must incorporate a mechanical latching mechanism with kinematic locating pins for repeatable, vibration-free payload retention.
 
 #### Electrical & Actuation Requirements
 - Each omniwheel must be independently driven by a high-torque, low-noise DC geared motor equipped with quadrature optical or magnetic encoders.
-- The system must be powered by an internal rechargeable battery pack (e.g., 24V Li-ion or LiFePO4) providing at least **90 minutes** of active operational runtime under a nominal 2 kg payload.
+- The system must be powered by an internal rechargeable battery pack (e.g., 24V Li-ion or LiFePO4) providing at least **60 minutes** of active operational runtime under a nominal 2 kg payload.
 - An integrated Power Distribution Board (PDB) must supply regulated power rails (**5V @ 3A**, **12V @ 5A**, and unregulated **24V battery bus**) through a standardized top-deck connector for active payloads.
 - Battery management with low-voltage cutoff, overcurrent protection, and an external charging port must be integrated.
 
 #### Software & Control Requirements
 - Low-level microcontroller firmware (e.g., STM32 / ESP32) executing closed-loop PID velocity control for motors.
 - Implementation of forward and inverse kinematics for holonomic omniwheel motion, converting desired velocity commands $(v_x, v_y, \omega_z)$ to individual wheel speeds.
-- High-level autonomous controller (onboard Single Board Computer such as Raspberry Pi / Jetson running ROS2 or micro-ROS) interfacing with obstacle sensors (2D LiDAR / ToF / Ultrasonic) for mapping, path planning, and collision avoidance.
-- Smartphone / Web-based graphical interface for direct teleoperation and waypoint dispatch (e.g., "Go to Kitchen", "Deliver to Living Room").
+- Autonomous controller (onboard Single Board Computer such as Raspberry Pi / Jetson running ROS2 or micro-ROS) interfacing with obstacle sensors (2D LiDAR / ToF / Ultrasonic) for mapping, path planning, and collision avoidance.
 
 #### Safety & Ergonomic Requirements
-- **Whisper-Quiet Operation:** Acoustic noise level must not exceed **xx dBA** measured at a 1.0-meter distance during normal cruising. (To be decided)
 - **Physical Safety:** Soft-edged perimeter bumper or rubberized edging to protect home furniture and baseboards from scuffs or impact damage.
 - Easily accessible hardware Emergency Stop (E-Stop) button.
 - Software-enforced speed and acceleration limits to eliminate tipping hazards and prevent beverage spillage during transit.
@@ -105,13 +100,12 @@ Central to the design is a **universal, quick-release modular payload platform**
 | Parameter | Target Specification | Verification / Justification |
 |:---|:---:|:---|
 | **Base Outer Diameter** | $\le 400\text{ mm}$ | Fi1ts comfortably between chair legs and through 700 mm domestic doors |
-| **Chassis Height (without payload)** | $\le 140\text{ mm}$ | Permits low-profile docking under sofas and tables |
-| **Base Curb Weight** | $6.0 - 8.5\text{ kg}$ | Portable by one person, sufficient mass for floor traction |
+| **Chassis Height (without payload)** | $\le 200\text{ mm}$ | Permits low-profile docking under sofas and tables |
+| **Base Curb Weight** | $6.0\text{ kg}$ | Portable by one person, sufficient mass for floor traction |
 | **Rated Payload Capacity** | $\ge 3.0\text{ kg}$ | Accommodates multi-DOF manipulator arm (1–2 kg) or couple of beverages|
 | **Max Linear Velocity ($v_{xy}$)** | $0.5 - 0.8\text{ m/s}$ | Safe domestic walking speed, fast enough for practical transport |
 | **Max Rotational Velocity ($\omega_z$)** | $\ge 1.5\text{ rad/s}$ ($~85^\circ/\text{s}$) | Fast reorientation in tight corners |
 | **Turning Radius** | $0.0\text{ mm}$ (True Holonomic) | Pure lateral translation without turning body |
-| **Acoustic Noise Level** | $\le xx\text{ dBA}$ @ $1.0\text{ m}$ | Whisper-quiet for living rooms, libraries, and bedrooms |
 | **Continuous Battery Runtime** | $\ge 60\text{ minutes}$ | Tested under continuous motion with 2 kg payload |
 | **Obstacle / Threshold Clearance** | $\ge 8\text{ mm}$ | Crosses standard carpet edges and room transition thresholds |
 | **Auxiliary Power Outputs** | 5V (3A), 12V (5A), 24V unregulated | Standard power for cameras, microcontrollers, and arm servos |
