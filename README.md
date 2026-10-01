@@ -24,15 +24,17 @@ Throughout the term, design teams follow a rigorous, professional engineering de
 
 ## 🚀 Project Overview
 
-> **Project Title:** *[Insert Your Project Title Here]*  
-> **Brief Description:** *[Insert a 2-3 sentence executive summary of the device or system your team is designing and building this term.]*
+> **Project Title:** Design of a Modular Omniwheel Autonomous Mobile Robot for Domestic Assistance and Indoor Transport  
+> **Sponsor:** METU ROMER (Center for Robotics and Artificial Intelligence)  
+> **Brief Description:** A low-profile, whisper-quiet holonomic autonomous vehicle featuring a standardized quick-release payload deck. Designed to seamlessly transition between an assistive robotic arm, a LiDAR/SLAM mapping unit, and a silent domestic courier ("getir-götür" platform) for household chores and elderly care.  
+> **Detailed Proposal:** See [`PROJECT_PROPOSAL.md`](file:///home/nacib/Desktop/ME407/PROJECT_PROPOSAL.md) for the complete problem definition, requirements, and design specifications.
 
 ### Key Objectives
-- [ ] Define precise engineering requirements and functional specifications.
-- [ ] Complete comprehensive CAD modeling and structural/thermal simulations.
-- [ ] Develop control software, electrical schematics, and sensor integration.
-- [ ] Fabricate, assemble, and test the physical prototype.
-- [ ] Deliver all intermediate reports (R1–R5), workshops (WS1–WS7), and the Final Project Demonstration.
+- [ ] Formulate omnidirectional kinematics and design 3D CAD chassis with a quick-release payload latching mechanism.
+- [ ] Fabricate precision aluminum baseplate and compliant wheel suspension using ROMER and Department machining facilities.
+- [ ] Implement closed-loop PID motor velocity control and inverse kinematics for 3-DOF planar mobility.
+- [ ] Integrate Power Distribution Board (PDB) providing 5V, 12V, and 24V regulated rails for hot-swappable payloads.
+- [ ] Validate autonomous obstacle navigation, quiet acoustic profile (< 48 dBA), and spill-resistant "getir-götür" liquid transport.
 
 ---
 
