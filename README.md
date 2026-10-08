@@ -1,8 +1,8 @@
 # ME407 - Mechanical Engineering Design
 
-[![Course](https://img.shields.io/badge/Course-ME407%20Design%20Project-blue.svg)](file:///home/nacib/Desktop/ME407)
-[![Academic Term](https://img.shields.io/badge/Term-Fall%202026--2027-informational.svg)](file:///home/nacib/Desktop/ME407)
-[![Team Size](https://img.shields.io/badge/Team-8%20Members-green.svg)](file:///home/nacib/Desktop/ME407#team-members--roles)
+[![Course](https://img.shields.io/badge/Course-ME407%20Design%20Project-blue.svg)](https://github.com/abdullahnb1/ME407)
+[![Academic Term](https://img.shields.io/badge/Term-Fall%202026--2027-informational.svg)](https://github.com/abdullahnb1/ME407)
+[![Team Size](https://img.shields.io/badge/Team-8%20Members-green.svg)](https://github.com/abdullahnb1/ME407#team-members--roles)
 [![Repository](https://img.shields.io/badge/GitHub-abdullahnb1%2FME407-181717?logo=github)](https://github.com/abdullahnb1/ME407)
 
 ---
@@ -27,11 +27,11 @@ Throughout the term, design teams follow a rigorous, professional engineering de
 > **Project Title:** Design of a Modular Omniwheel Autonomous Mobile Robot for Domestic Assistance and Indoor Transport  
 > **Sponsor:** METU ROMER (Center for Robotics and Artificial Intelligence)  
 > **Brief Description:** A low-profile, whisper-quiet holonomic autonomous vehicle featuring a standardized quick-release payload deck. Designed to seamlessly transition between an assistive robotic arm, a LiDAR/SLAM mapping unit, and a silent domestic courier ("getir-götür" platform) for household chores and elderly care.  
-> **Detailed Proposal:** See [`PROJECT_PROPOSAL.md`](file:///home/nacib/Desktop/ME407/PROJECT_PROPOSAL.md) for the complete problem definition, requirements, and design specifications.
+> **Detailed Proposal:** See [`00-Project Proposel/`](00-Project%20Proposel/) for the detailed proposals and specifications ([v1](00-Project%20Proposel/v1/) and [v2](00-Project%20Proposel/v2/)).
 
 ### Key Objectives
 - [ ] Formulate omnidirectional kinematics and design 3D CAD chassis with a quick-release payload latching mechanism.
-- [ ] Fabricate precision aluminum baseplate and compliant wheel suspension using ROMER and Department machining facilities.
+- [ ] Fabricate precision aluminum baseplate and rigid wheel mounts using ROMER and Department machining facilities.
 - [ ] Implement closed-loop PID motor velocity control and inverse kinematics for 3-DOF planar mobility.
 - [ ] Integrate Power Distribution Board (PDB) providing 5V, 12V, and 24V regulated rails for hot-swappable payloads.
 - [ ] Validate autonomous obstacle navigation, quiet acoustic profile (< 48 dBA), and spill-resistant "getir-götür" liquid transport.
@@ -44,14 +44,14 @@ Our project team consists of **8 multidisciplinary engineers**. Each member take
 
 | # | Name | Title / Primary Role | Key Responsibilities | GitHub / Contact |
 |---|------|----------------------|----------------------|------------------|
-| 1 | **Abdullah Naci Bodur** | - | - | [@abdullahnb1](https://github.com/abdullahnb1) |
-| 2 | *[Team Member 2]* | Mechanical Design & CAD Lead | 3D CAD modeling, assembly hierarchy, GD&T, exploded views, and technical drawings | *[GitHub / Email]* |
-| 3 | *[Team Member 3]* | Structural & Kinematics Engineer | Finite Element Analysis (FEA), stress/strain verification, kinematic and dynamic motion analysis | *[GitHub / Email]* |
-| 4 | *[Team Member 4]* | Electronics & Actuation Lead | Motor and actuator selection, power management, sensor interfacing, PCB design & wiring harnesses | *[GitHub / Email]* |
-| 5 | *[Team Member 5]* | Software & Embedded Controls Engineer | Microcontroller programming, firmware development, control algorithms, telemetry and UI | *[GitHub / Email]* |
-| 6 | *[Team Member 6]* | Manufacturing & Prototyping Lead | Material selection, rapid prototyping (3D printing, laser cutting), machining plan, DFMA | *[GitHub / Email]* |
-| 7 | *[Team Member 7]* | Quality, Testing & Safety Engineer | Failure Mode and Effects Analysis (FMEA), hazard analysis, test bench setup, experimental verification | *[GitHub / Email]* |
-| 8 | *[Team Member 8]* | Documentation & Research Lead | Patent analysis, literature survey, standard compliance, report compilation and formatting | *[GitHub / Email]* |
+| 1 | **Abdullah Naci Bodur** | Electronics, Power & Communication Lead | PDB & BMS design, regulated power rails, wiring harness, low-level microcontroller & autonomous bus integration | [@abdullahnb1](https://github.com/abdullahnb1) |
+| 2 | **Ali Firas Ali Al-Bdaer** | Control Algorithms & Simulation Lead | Dynamic modeling, vehicle simulation in MATLAB/Gazebo, closed-loop PID motion control algorithms | *[Contact]* |
+| 3 | **Zeynep Naz Alper** | Mechanism Design & Kinematics Lead | Forward/inverse kinematics for omnidirectional motion, transmission CAD, modular quick-release latching deck | *[Contact]* |
+| 4 | **Onur Çelik** | Mechanical Design & Chassis Lead | Primary chassis framing, baseplate structure, physical packaging layout, CAD assembly hierarchy | *[Contact]* |
+| 5 | **Hana Soliman** | Mechanical Design & Static Analysis Lead | Static FEA, payload mounting stress/deflection analysis, chassis load-bearing capacity and safety factor verification | *[Contact]* |
+| 6 | **İlay Arpacıoğlu** | Autonomous Navigation & Vehicle Control Lead | High-level autonomous navigation, path planning (ROS2/micro-ROS), LiDAR/depth camera obstacle avoidance, SLAM | *[Contact]* |
+| 7 | **Omar Atoui** | Thermal Management & Fluid Analysis Lead | Electronic enclosure heat dissipation, motor/battery thermal management, fluid dynamics for spill-resistant transport | *[Contact]* |
+| 8 | **İrfan Eren Kalaycı** | Mechanical Design & Vibration Analysis Lead | Rigid wheel mounting brackets and hub assemblies, vibration analysis, structural integrity, DFMA | *[Contact]* |
 
 *(Note: Roles and titles can be fine-tuned to match your team's specific distribution of tasks.)*
 
@@ -63,6 +63,9 @@ The repository is structured to organize all design phases, course submissions, 
 
 ```text
 ME407/
+├── 00-Project Proposel/       # Project proposal packages (v1 detailed proposal & v2 topic proposal)
+│   ├── v1/                    # Initial detailed project proposal (PDF, MD, TeX)
+│   └── v2/                    # Sponsored project topic proposal (PDF, MD, TeX, Concept Render)
 ├── 1-Reports/                 # Formal course milestone reports
 │   ├── R 1/                   # State-of-the-Art & Patent Survey Report
 │   ├── R 2/                   # Problem Definition & Design Specifications
@@ -78,6 +81,8 @@ ME407/
 ├── 6-Software/                # Source code, firmware, control scripts, data processing
 ├── 7-Cad Files/               # 3D models (STEP, SLDPRT, SLDASM), 2D drawings (DXF, PDF)
 ├── 8-Literature Survey/       # Academic papers, patents, datasheets, industry standards
+├── 9-Meeting Minutes/         # Weekly team meeting minutes and action items
+├── Project_Group_Member_Selection_Form.xlsx # Submitted selection and preference ranking form
 ├── ME407 Tentative Course Outline...pdf # Course syllabus and milestone schedule
 ├── .gitignore                 # Excludes CAD backups, OS junk, and temporary files
 └── README.md                  # Project overview, team roster, and repository documentation

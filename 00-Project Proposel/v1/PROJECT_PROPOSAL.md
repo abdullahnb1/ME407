@@ -69,7 +69,7 @@ Central to the design is a **universal, quick-release modular payload platform**
 
 #### Mechanical & Structural Requirements
 - The vehicle chassis must support a minimum payload capacity of **3.0 kg** mounted on the top plate while preserving structural rigidity.
-- The drivetrain must utilize omnidirectional wheels (omniwheels or mecanum wheels) arranged in a balanced configuration (3-wheel 120° or 4-wheel orthogonal/mecanum) with independent suspension or compliant mounting to ensure continuous all-wheel ground contact over uneven floor tiles.
+- The drivetrain must utilize omnidirectional wheels (omniwheels or mecanum wheels) arranged in a balanced configuration (3-wheel 120° or 4-wheel orthogonal/mecanum) with precision rigid mounting brackets secured directly to the baseplate.
 - The overall footprint must be compact (maximum outer diameter $\le 420\text{ mm}$, base height $\le 200\text{ mm}$) to easily clear domestic furniture and standard door thresholds.
 - The chassis must be capable of traversing interior floor transitions and door thresholds up to **8 mm** in height (carpets, door sills) without bottoming out or jamming.
 
