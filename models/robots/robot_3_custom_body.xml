@@ -26,7 +26,7 @@
       <body name="fl_wheel" pos="0.1700 0.1500 0.0000">
         <joint name="fl_wheel_joint" type="hinge" axis="0 1 0" damping="0.01000" armature="0.00500"/>
         <!-- Wheel Hub Visual Cylinder -->
-        <geom name="fl_hub" class="visual_only" type="cylinder" size="0.0468 0.0189" mass="0.240" rgba="0.30 0.32 0.35 1"/>
+        <geom name="fl_hub" class="visual_only" type="cylinder" size="0.0468 0.0189" zaxis="0 1 0" mass="0.240" rgba="0.30 0.32 0.35 1"/>
         <body name="fl_r0" pos="0.000000 0.000000 0.052000">
           <joint name="fl_r0_j" type="hinge" axis="0.707107 0.707107 -0.000000" damping="0.000150" armature="0.000030"/>
           <geom class="roller_geom" type="capsule" fromto="-0.005728 -0.005728 0.000000 0.005728 0.005728 -0.000000" size="0.013000" mass="0.01800" rgba="0.9500 0.7000 0.1500 1.0000"/>
@@ -93,7 +93,7 @@
       <body name="fr_wheel" pos="0.1700 -0.1500 0.0000">
         <joint name="fr_wheel_joint" type="hinge" axis="0 1 0" damping="0.01000" armature="0.00500"/>
         <!-- Wheel Hub Visual Cylinder -->
-        <geom name="fr_hub" class="visual_only" type="cylinder" size="0.0468 0.0189" mass="0.240" rgba="0.30 0.32 0.35 1"/>
+        <geom name="fr_hub" class="visual_only" type="cylinder" size="0.0468 0.0189" zaxis="0 1 0" mass="0.240" rgba="0.30 0.32 0.35 1"/>
         <body name="fr_r0" pos="0.000000 0.000000 0.052000">
           <joint name="fr_r0_j" type="hinge" axis="-0.707107 0.707107 0.000000" damping="0.000150" armature="0.000030"/>
           <geom class="roller_geom" type="capsule" fromto="0.005728 -0.005728 -0.000000 -0.005728 0.005728 0.000000" size="0.013000" mass="0.01800" rgba="0.9500 0.7000 0.1500 1.0000"/>
@@ -160,7 +160,7 @@
       <body name="rl_wheel" pos="-0.1700 0.1500 0.0000">
         <joint name="rl_wheel_joint" type="hinge" axis="0 1 0" damping="0.01000" armature="0.00500"/>
         <!-- Wheel Hub Visual Cylinder -->
-        <geom name="rl_hub" class="visual_only" type="cylinder" size="0.0468 0.0189" mass="0.240" rgba="0.30 0.32 0.35 1"/>
+        <geom name="rl_hub" class="visual_only" type="cylinder" size="0.0468 0.0189" zaxis="0 1 0" mass="0.240" rgba="0.30 0.32 0.35 1"/>
         <body name="rl_r0" pos="0.000000 0.000000 0.052000">
           <joint name="rl_r0_j" type="hinge" axis="-0.707107 0.707107 0.000000" damping="0.000150" armature="0.000030"/>
           <geom class="roller_geom" type="capsule" fromto="0.005728 -0.005728 -0.000000 -0.005728 0.005728 0.000000" size="0.013000" mass="0.01800" rgba="0.9500 0.7000 0.1500 1.0000"/>
@@ -227,7 +227,7 @@
       <body name="rr_wheel" pos="-0.1700 -0.1500 0.0000">
         <joint name="rr_wheel_joint" type="hinge" axis="0 1 0" damping="0.01000" armature="0.00500"/>
         <!-- Wheel Hub Visual Cylinder -->
-        <geom name="rr_hub" class="visual_only" type="cylinder" size="0.0468 0.0189" mass="0.240" rgba="0.30 0.32 0.35 1"/>
+        <geom name="rr_hub" class="visual_only" type="cylinder" size="0.0468 0.0189" zaxis="0 1 0" mass="0.240" rgba="0.30 0.32 0.35 1"/>
         <body name="rr_r0" pos="0.000000 0.000000 0.052000">
           <joint name="rr_r0_j" type="hinge" axis="0.707107 0.707107 -0.000000" damping="0.000150" armature="0.000030"/>
           <geom class="roller_geom" type="capsule" fromto="-0.005728 -0.005728 0.000000 0.005728 0.005728 -0.000000" size="0.013000" mass="0.01800" rgba="0.9500 0.7000 0.1500 1.0000"/>

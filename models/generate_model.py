@@ -108,7 +108,7 @@ def generate_robot_body_xml(
             f'      <body name="{w_name}_wheel" pos="{w_pos[0]:.4f} {w_pos[1]:.4f} {w_pos[2]:.4f}">',
             f'        <joint name="{w_name}_wheel_joint" type="hinge" axis="0 1 0" damping="{w.damping:.5f}" armature="{w.armature:.5f}"/>',
             f'        <!-- Wheel Hub Visual Cylinder -->',
-            f'        <geom name="{w_name}_hub" class="visual_only" type="cylinder" size="{r_w * 0.72:.4f} {w_w * 0.42:.4f}" mass="{w.assembly_mass * 0.4:.3f}" rgba="0.30 0.32 0.35 1"/>',
+            f'        <geom name="{w_name}_hub" class="visual_only" type="cylinder" size="{r_w * 0.72:.4f} {w_w * 0.42:.4f}" zaxis="0 1 0" mass="{w.assembly_mass * 0.4:.3f}" rgba="0.30 0.32 0.35 1"/>',
         ])
 
         # Generate N passive crowned rollers per wheel

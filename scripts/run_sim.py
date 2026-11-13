@@ -65,7 +65,6 @@ def run_single_robot(args: argparse.Namespace, robot_key: str) -> Optional[Path]
             floor_friction=args.floor_friction,
             pose_correction=not args.no_pose_correction,
             gui=args.gui,
-            no_front_cam=args.no_front_cam,
             record_video=args.record_video,
             camera=args.camera,
             output_dir=str(out_dir),
@@ -103,8 +102,8 @@ def main() -> None:
         choices=["free", "path", "draw"],
         help="Operation mode ('free', 'path', 'draw'). Default: 'free'.",
     )
-    parser.add_argument("--gui", action="store_true", help="Launch interactive 3D viewer with FrontCameraOverlay.")
-    parser.add_argument("--no-front-cam", action="store_true", help="Disable FrontCameraOverlay PiP window in GUI.")
+    parser.add_argument("--gui", action="store_true", help="Launch interactive 3D viewer.")
+    parser.add_argument("--no-front-cam", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--preset", default=None, help="Predefined trajectory preset name.")
     parser.add_argument("--waypoints-file", default=None, help="Path to JSON waypoints file.")
     parser.add_argument("--speed", type=float, default=None, help="Nominal cruising speed in m/s.")

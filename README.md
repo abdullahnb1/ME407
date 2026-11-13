@@ -121,7 +121,7 @@ mecanum_sim/
 │       ├── path_tracker.py             # Outer-loop body-frame pose tracker
 │       ├── simulation.py               # Multi-rate simulation engine & telemetry logger
 │       ├── metrics.py                  # Tracking RMSE, slip velocity, and energy evaluation
-│       ├── viewer_gui.py               # 3D MuJoCo viewer, FrontCameraOverlay PiP & teleoperation
+│       ├── viewer_gui.py               # 3D MuJoCo viewer & teleoperation controller
 │       ├── drawpath_ui.py              # Interactive 2D path planner & WaypointPlannerCore
 │       └── cli.py                      # Console script entry point
 ├── scripts/
@@ -152,10 +152,9 @@ mecanum_sim/
 ### Common CLI Options:
 ```text
 --robot <1|2|3|all|compact|heavy|custom>  Robot model to simulate (default: 1)
---arena <auto|open|doorway|full>          Arena environment (default: auto)
+--arena <auto|open|doorway|full|ramps>    Arena environment (default: auto)
 --mode <free|path|draw>                   Operation mode (default: free)
---gui                                     Launch 3D viewer with FrontCameraOverlay PiP
---no-front-cam                            Disable PiP camera overlay in GUI
+--gui                                     Launch 3D viewer (press 'V' to cycle cameras)
 --preset <name>                           Predefined benchmark trajectory name
 --waypoints-file <path.json>              Path to JSON waypoints file
 --speed <m/s>                             Nominal cruising speed override

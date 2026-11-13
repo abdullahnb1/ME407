@@ -157,3 +157,54 @@ def test_continuous_mode_hold_and_release():
         twist = teleop.update(dt)
     assert twist[0] < 0.05
 
+
+def test_dynamic_speed_scaling_keys():
+    """Verifies that '+' and '-' keys dynamically step speed ceiling between 10% and 200%."""
+    cfg = load_config(robot="1")
+    teleop = FreeTeleopController(cfg.robot)
+
+    assert teleop.speed_scale == 1.0
+    initial_max_vx = teleop.max_vx
+
+    # 1. Step up with '+'
+    teleop.handle_viewer_key("+")
+    assert np.isclose(teleop.speed_scale, 1.1)
+
+    teleop.handle_key_down("+")
+    assert np.isclose(teleop.speed_scale, 1.2)
+
+    # 2. Step up to max clamp (2.0)
+    for _ in range(15):
+        teleop.handle_key_down("+")
+    assert np.isclose(teleop.speed_scale, 2.0)
+
+    # Further '+' must not exceed 2.0
+    teleop.handle_key_down("+")
+    assert np.isclose(teleop.speed_scale, 2.0)
+
+    # 3. Step down to min clamp (0.10)
+    for _ in range(25):
+        teleop.handle_key_down("-")
+    assert np.isclose(teleop.speed_scale, 0.10)
+
+    # Further '-' must not drop below 0.10
+    teleop.handle_viewer_key("-")
+    assert np.isclose(teleop.speed_scale, 0.10)
+
+    # 4. Moving with low speed scale clamps commanded velocity to scaled max
+    dt = 0.05
+    teleop.handle_key_down("up")
+    for _ in range(30):
+        twist = teleop.update(dt)
+    # At 10% speed scale, max vx is 0.10 * initial_max_vx
+    assert np.isclose(twist[0], 0.10 * initial_max_vx, atol=1e-3)
+
+    # 5. Stepping up while moving immediately increases available velocity ceiling
+    for _ in range(5):
+        teleop.handle_viewer_key("+")
+    assert np.isclose(teleop.speed_scale, 0.60)
+    for _ in range(30):
+        twist = teleop.update(dt)
+    assert np.isclose(twist[0], 0.60 * initial_max_vx, atol=1e-3)
+
+

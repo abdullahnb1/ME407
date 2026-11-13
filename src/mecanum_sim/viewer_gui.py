@@ -1,4 +1,4 @@
-"""Interactive 3D MuJoCo viewer, FrontCameraOverlay PiP window, and teleoperation controller."""
+"""Interactive 3D MuJoCo viewer and teleoperation controller."""
 
 from __future__ import annotations
 
@@ -32,6 +32,8 @@ class FreeTeleopController:
         self.cmd_vy = 0.0
         self.cmd_wz = 0.0
 
+        self.speed_scale: float = 1.0  # Dynamic speed throttle scale (0.10 to 2.00, ±10% step)
+
         # Key press states
         self.keys_pressed: Dict[str, bool] = {
             "up": False,
@@ -61,6 +63,17 @@ class FreeTeleopController:
     def cycle_camera(self) -> int:
         self.active_camera_idx = (self.active_camera_idx + 1) % 3
         return self.active_camera_idx
+
+    def step_speed_scale(self, delta: float) -> float:
+        """Adjusts the dynamic speed scale by delta (+0.1 or -0.1), clamped between 0.10 and 2.00."""
+        self.speed_scale = round(max(0.10, min(2.00, self.speed_scale + delta)), 2)
+        eff_vx = self.max_vx * self.speed_scale
+        eff_vy = self.max_vy * self.speed_scale
+        eff_wz = self.max_wz * self.speed_scale
+        self.cmd_vx = max(-eff_vx, min(eff_vx, self.cmd_vx))
+        self.cmd_vy = max(-eff_vy, min(eff_vy, self.cmd_vy))
+        self.cmd_wz = max(-eff_wz, min(eff_wz, self.cmd_wz))
+        return self.speed_scale
 
     def poll_continuous_keys(self) -> None:
         """Polls physical keydown/keyup states for true continuous press-and-hold teleoperation."""
@@ -92,43 +105,54 @@ class FreeTeleopController:
 
         now = time.time()
         hold_time = 0.18
+        eff_max_vx = self.max_vx * self.speed_scale
+        eff_max_vy = self.max_vy * self.speed_scale
+        eff_max_wz = self.max_wz * self.speed_scale
 
         if k in ["up", "8"]:
             if self.mode == "CRUISE":
-                self.cmd_vx = min(self.max_vx, self.cmd_vx + 0.1 * self.max_vx)
+                self.cmd_vx = min(eff_max_vx, self.cmd_vx + 0.1 * eff_max_vx)
             else:
                 self.keys_pressed["up"] = True
                 self._key_release_times["up"] = now + hold_time
         elif k in ["down", "5"]:
             if self.mode == "CRUISE":
-                self.cmd_vx = max(-self.max_vx, self.cmd_vx - 0.1 * self.max_vx)
+                self.cmd_vx = max(-eff_max_vx, self.cmd_vx - 0.1 * eff_max_vx)
             else:
                 self.keys_pressed["down"] = True
                 self._key_release_times["down"] = now + hold_time
         elif k in ["left", "4"]:
             if self.mode == "CRUISE":
-                self.cmd_vy = min(self.max_vy, self.cmd_vy + 0.1 * self.max_vy)
+                self.cmd_vy = min(eff_max_vy, self.cmd_vy + 0.1 * eff_max_vy)
             else:
                 self.keys_pressed["left"] = True
                 self._key_release_times["left"] = now + hold_time
         elif k in ["right", "6"]:
             if self.mode == "CRUISE":
-                self.cmd_vy = max(-self.max_vy, self.cmd_vy - 0.1 * self.max_vy)
+                self.cmd_vy = max(-eff_max_vy, self.cmd_vy - 0.1 * eff_max_vy)
             else:
                 self.keys_pressed["right"] = True
                 self._key_release_times["right"] = now + hold_time
         elif k in ["[", ",", "prior", "pageup", "7"]:
             if self.mode == "CRUISE":
-                self.cmd_wz = min(self.max_wz, self.cmd_wz + 0.1 * self.max_wz)
+                self.cmd_wz = min(eff_max_wz, self.cmd_wz + 0.1 * eff_max_wz)
             else:
                 self.keys_pressed["rot_ccw"] = True
                 self._key_release_times["rot_ccw"] = now + hold_time
         elif k in ["]", ".", "next", "pagedown", "9"]:
             if self.mode == "CRUISE":
-                self.cmd_wz = max(-self.max_wz, self.cmd_wz - 0.1 * self.max_wz)
+                self.cmd_wz = max(-eff_max_wz, self.cmd_wz - 0.1 * eff_max_wz)
             else:
                 self.keys_pressed["rot_cw"] = True
                 self._key_release_times["rot_cw"] = now + hold_time
+        elif k in ["+", "="]:
+            scale = self.step_speed_scale(+0.1)
+            pct = int(round(scale * 100))
+            print(f"[Teleop] Speed Scale: {pct}% | Max: vx={self.max_vx * scale:.2f} m/s, vy={self.max_vy * scale:.2f} m/s, wz={self.max_wz * scale:.2f} rad/s")
+        elif k in ["-", "_"]:
+            scale = self.step_speed_scale(-0.1)
+            pct = int(round(scale * 100))
+            print(f"[Teleop] Speed Scale: {pct}% | Max: vx={self.max_vx * scale:.2f} m/s, vy={self.max_vy * scale:.2f} m/s, wz={self.max_wz * scale:.2f} rad/s")
         elif k in ["m"]:
             self.toggle_mode()
             print(f"[Teleop] Mode switched to: {self.mode}")
@@ -167,6 +191,10 @@ class FreeTeleopController:
             self.reset_requested = True
         elif k in ["v"]:
             self.cycle_camera()
+        elif k in ["+", "="]:
+            self.step_speed_scale(+0.1)
+        elif k in ["-", "_"]:
+            self.step_speed_scale(-0.1)
 
     def handle_key_up(self, key_name: str) -> None:
         k = key_name.lower()
@@ -219,87 +247,16 @@ class FreeTeleopController:
                 # CRUISE mode holds current velocity
                 return current
 
-        self.cmd_vx = step_axis(self.cmd_vx, target_dir_x, self.max_vx, self.accel)
-        self.cmd_vy = step_axis(self.cmd_vy, target_dir_y, self.max_vy, self.accel)
-        self.cmd_wz = step_axis(self.cmd_wz, target_dir_w, self.max_wz, self.alpha)
+        eff_max_vx = self.max_vx * self.speed_scale
+        eff_max_vy = self.max_vy * self.speed_scale
+        eff_max_wz = self.max_wz * self.speed_scale
+
+        self.cmd_vx = step_axis(self.cmd_vx, target_dir_x, eff_max_vx, self.accel)
+        self.cmd_vy = step_axis(self.cmd_vy, target_dir_y, eff_max_vy, self.accel)
+        self.cmd_wz = step_axis(self.cmd_wz, target_dir_w, eff_max_wz, self.alpha)
 
         return np.array([self.cmd_vx, self.cmd_vy, self.cmd_wz], dtype=float)
 
 
-class FrontCameraOverlay:
-    """Dependency-free Tkinter PiP window displaying live onboard camera feed."""
 
-    def __init__(self, model: Any, data: Any, robot_name: str, width: int = 240, height: int = 180):
-        self.model = model
-        self.data = data
-        self.robot_name = robot_name
-        self.width = width
-        self.height = height
-
-        self.root: Optional[Any] = None
-        self.label: Optional[Any] = None
-        self.photo: Optional[Any] = None
-        self.renderer: Optional[Any] = None
-        self.enabled = False
-        self.last_render_time = 0.0
-        self.update_interval = 1.0 / 15.0  # 15 FPS
-
-        self._init_tk()
-
-    def _init_tk(self) -> None:
-        try:
-            import tkinter as tk
-            import mujoco
-
-            self.tk = tk
-            self.root = tk.Toplevel() if tk._default_root else tk.Tk()
-            self.root.title(f"AMR Front Camera — {self.robot_name}")
-            self.root.geometry(f"{self.width}x{self.height}+30+600")
-            self.root.attributes("-topmost", True)
-            self.root.resizable(False, False)
-            self.root.protocol("WM_DELETE_WINDOW", self.close)
-
-            self.label = tk.Label(self.root, bg="black")
-            self.label.pack(fill=tk.BOTH, expand=True)
-
-            self.renderer = mujoco.Renderer(self.model, height=self.height, width=self.width)
-            self.enabled = True
-        except Exception as e:
-            self.enabled = False
-            self.root = None
-            self.renderer = None
-
-    def update(self) -> None:
-        """Renders front_camera frame and updates PiP overlay."""
-        if not self.enabled or self.root is None or self.renderer is None:
-            return
-
-        now = time.time()
-        if now - self.last_render_time < self.update_interval:
-            return
-        self.last_render_time = now
-
-        try:
-            self.renderer.update_scene(self.data, camera="front_camera")
-            rgb = self.renderer.render()
-
-            # Encode as binary PPM format (P6 <width> <height> 255\n<bytes>)
-            header = f"P6 {self.width} {self.height} 255\n".encode("ascii")
-            ppm_data = header + rgb.tobytes()
-
-            self.photo = self.tk.PhotoImage(data=ppm_data)
-            self.label.config(image=self.photo)
-            self.root.update_idletasks()
-            self.root.update()
-        except Exception:
-            self.enabled = False
-
-    def close(self) -> None:
-        if self.root is not None:
-            try:
-                self.root.destroy()
-            except Exception:
-                pass
-            self.root = None
-            self.enabled = False
 

@@ -40,7 +40,7 @@ from mecanum_sim.trajectory import (
     create_trajectory,
     load_waypoints_json,
 )
-from mecanum_sim.viewer_gui import FreeTeleopController, FrontCameraOverlay
+from mecanum_sim.viewer_gui import FreeTeleopController
 
 
 class MecanumSimulation:
@@ -369,7 +369,9 @@ class MecanumSimulation:
             326: "6",
             327: "7",
             329: "9",
-            # Standard ASCII numbers
+            334: "+",  # Keypad +
+            333: "-",  # Keypad -
+            # Standard ASCII numbers & symbols
             56: "8",
             53: "5",
             52: "4",
@@ -380,6 +382,9 @@ class MecanumSimulation:
             93: "]",
             44: ",",
             46: ".",
+            61: "+",  # Main keyboard '=' / '+'
+            45: "-",  # Main keyboard '-'
+            43: "+",
         }
         if keycode in GLFW_MAP:
             key_name = GLFW_MAP[keycode]
@@ -440,6 +445,7 @@ class MecanumSimulation:
                 print("   Controls:")
                 print("     - Drive: Arrows or Keypad 8/5/4/6 (Forward/Reverse/Left/Right)")
                 print("     - Rotate: Keypad 7/9 or [ / ] (Yaw CCW / CW)")
+                print("     - Speed Scale: + / - (Step max speed ±10%, range: 10%–200%)")
                 print("     - Driving Mode: M (Cycle: CONTINUOUS -> DIRECT -> CRUISE)")
                 print("     - Emergency Brake: B / X / Space")
                 print("     - Reset Robot: R / Backspace")
@@ -480,11 +486,6 @@ class MecanumSimulation:
             except Exception as e:
                 print(f"[!] Warning: Renderer unavailable for video recording: {e}")
 
-        # PiP Overlay setup for GUI runs
-        pip_overlay: Optional[FrontCameraOverlay] = None
-        if self.gui and not self.no_front_cam:
-            pip_overlay = FrontCameraOverlay(self.model, self.data, self.robot.name)
-
         last_cam_idx = -1
         while True:
             step_start = time.perf_counter()
@@ -520,11 +521,8 @@ class MecanumSimulation:
                 except Exception:
                     pass
 
-            if pip_overlay is not None:
-                pip_overlay.update()
-
             # In GUI mode, pace simulation to real-time (100 Hz control loop)
-            if viewer is not None or pip_overlay is not None:
+            if viewer is not None:
                 elapsed = time.perf_counter() - step_start
                 sleep_time = self.dt_control - elapsed
                 if sleep_time > 0:
@@ -535,9 +533,6 @@ class MecanumSimulation:
                 viewer.close()
             except Exception:
                 pass
-
-        if pip_overlay is not None:
-            pip_overlay.close()
 
         # Save video animation if recorded
         saved_video: Optional[Path] = None
