@@ -46,8 +46,10 @@ class FreeTeleopController:
         self._key_release_times: Dict[str, float] = {}
 
     def toggle_mode(self) -> str:
-        """Toggles between DIRECT and CRUISE driving modes."""
-        self.mode = "CRUISE" if self.mode == "DIRECT" else "DIRECT"
+        """Toggles between DIRECT, CRUISE, and CONTINUOUS driving modes."""
+        modes = ["DIRECT", "CRUISE", "CONTINUOUS"]
+        current_idx = modes.index(self.mode) if self.mode in modes else 0
+        self.mode = modes[(current_idx + 1) % len(modes)]
         return self.mode
 
     def emergency_brake(self) -> None:
@@ -60,42 +62,73 @@ class FreeTeleopController:
         self.active_camera_idx = (self.active_camera_idx + 1) % 3
         return self.active_camera_idx
 
+    def poll_continuous_keys(self) -> None:
+        """Polls physical keydown/keyup states for true continuous press-and-hold teleoperation."""
+        try:
+            import ctypes
+            user32 = ctypes.windll.user32
+
+            def is_down(vks: list[int]) -> bool:
+                return any(bool(user32.GetAsyncKeyState(vk) & 0x8000) for vk in vks)
+
+            # Translation: Up (arrows / Keypad 8), Down (arrows / Keypad 5), Left (Keypad 4), Right (Keypad 6)
+            self.keys_pressed["up"] = is_down([0x26, 0x68, 0x38])
+            self.keys_pressed["down"] = is_down([0x28, 0x65, 0x35])
+            self.keys_pressed["left"] = is_down([0x25, 0x64, 0x34])
+            self.keys_pressed["right"] = is_down([0x27, 0x66, 0x36])
+
+            # Rotation: Keypad 7, Keypad 9, '[', ']', PageUp, PageDown, ',', '.'
+            self.keys_pressed["rot_ccw"] = is_down([0x67, 0x37, 0xDB, 0x21, 0xBC])
+            self.keys_pressed["rot_cw"] = is_down([0x69, 0x39, 0xDD, 0x22, 0xBE])
+        except Exception:
+            pass
+
     def handle_viewer_key(self, key_name: str) -> None:
         """Processes keyboard events from interactive viewer with key repeat / auto-expiration."""
         k = key_name.lower()
-        now = time.time()
-        hold_time = 0.25
+        # WASD and QE are explicitly removed to prevent conflict with MuJoCo viewer navigation
+        if k in ["w", "a", "s", "d", "q", "e"]:
+            return
 
-        if k in ["up", "w"]:
-            self.keys_pressed["up"] = True
-            self._key_release_times["up"] = now + hold_time
+        now = time.time()
+        hold_time = 0.18
+
+        if k in ["up", "8"]:
             if self.mode == "CRUISE":
                 self.cmd_vx = min(self.max_vx, self.cmd_vx + 0.1 * self.max_vx)
-        elif k in ["down", "s"]:
-            self.keys_pressed["down"] = True
-            self._key_release_times["down"] = now + hold_time
+            else:
+                self.keys_pressed["up"] = True
+                self._key_release_times["up"] = now + hold_time
+        elif k in ["down", "5"]:
             if self.mode == "CRUISE":
                 self.cmd_vx = max(-self.max_vx, self.cmd_vx - 0.1 * self.max_vx)
-        elif k in ["left", "a"]:
-            self.keys_pressed["left"] = True
-            self._key_release_times["left"] = now + hold_time
+            else:
+                self.keys_pressed["down"] = True
+                self._key_release_times["down"] = now + hold_time
+        elif k in ["left", "4"]:
             if self.mode == "CRUISE":
                 self.cmd_vy = min(self.max_vy, self.cmd_vy + 0.1 * self.max_vy)
-        elif k in ["right", "d"]:
-            self.keys_pressed["right"] = True
-            self._key_release_times["right"] = now + hold_time
+            else:
+                self.keys_pressed["left"] = True
+                self._key_release_times["left"] = now + hold_time
+        elif k in ["right", "6"]:
             if self.mode == "CRUISE":
                 self.cmd_vy = max(-self.max_vy, self.cmd_vy - 0.1 * self.max_vy)
-        elif k in ["[", ",", "prior", "pageup", "q"]:
-            self.keys_pressed["rot_ccw"] = True
-            self._key_release_times["rot_ccw"] = now + hold_time
+            else:
+                self.keys_pressed["right"] = True
+                self._key_release_times["right"] = now + hold_time
+        elif k in ["[", ",", "prior", "pageup", "7"]:
             if self.mode == "CRUISE":
                 self.cmd_wz = min(self.max_wz, self.cmd_wz + 0.1 * self.max_wz)
-        elif k in ["]", ".", "next", "pagedown", "e"]:
-            self.keys_pressed["rot_cw"] = True
-            self._key_release_times["rot_cw"] = now + hold_time
+            else:
+                self.keys_pressed["rot_ccw"] = True
+                self._key_release_times["rot_ccw"] = now + hold_time
+        elif k in ["]", ".", "next", "pagedown", "9"]:
             if self.mode == "CRUISE":
                 self.cmd_wz = max(-self.max_wz, self.cmd_wz - 0.1 * self.max_wz)
+            else:
+                self.keys_pressed["rot_cw"] = True
+                self._key_release_times["rot_cw"] = now + hold_time
         elif k in ["m"]:
             self.toggle_mode()
             print(f"[Teleop] Mode switched to: {self.mode}")
@@ -112,17 +145,19 @@ class FreeTeleopController:
 
     def handle_key_down(self, key_name: str) -> None:
         k = key_name.lower()
-        if k in ["up", "w"]:
+        if k in ["w", "a", "s", "d", "q", "e"]:
+            return
+        if k in ["up", "8"]:
             self.keys_pressed["up"] = True
-        elif k in ["down", "s"]:
+        elif k in ["down", "5"]:
             self.keys_pressed["down"] = True
-        elif k in ["left", "a"]:
+        elif k in ["left", "4"]:
             self.keys_pressed["left"] = True
-        elif k in ["right", "d"]:
+        elif k in ["right", "6"]:
             self.keys_pressed["right"] = True
-        elif k in ["[", ",", "prior", "pageup", "q"]:
+        elif k in ["[", ",", "prior", "pageup", "7"]:
             self.keys_pressed["rot_ccw"] = True
-        elif k in ["]", ".", "next", "pagedown", "e"]:
+        elif k in ["]", ".", "next", "pagedown", "9"]:
             self.keys_pressed["rot_cw"] = True
         elif k in ["m"]:
             self.toggle_mode()
@@ -135,22 +170,24 @@ class FreeTeleopController:
 
     def handle_key_up(self, key_name: str) -> None:
         k = key_name.lower()
-        if k in ["up", "w"]:
+        if k in ["w", "a", "s", "d", "q", "e"]:
+            return
+        if k in ["up", "8"]:
             self.keys_pressed["up"] = False
-        elif k in ["down", "s"]:
+        elif k in ["down", "5"]:
             self.keys_pressed["down"] = False
-        elif k in ["left", "a"]:
+        elif k in ["left", "4"]:
             self.keys_pressed["left"] = False
-        elif k in ["right", "d"]:
+        elif k in ["right", "6"]:
             self.keys_pressed["right"] = False
-        elif k in ["[", ",", "prior", "pageup", "q"]:
+        elif k in ["[", ",", "prior", "pageup", "7"]:
             self.keys_pressed["rot_ccw"] = False
-        elif k in ["]", ".", "next", "pagedown", "e"]:
+        elif k in ["]", ".", "next", "pagedown", "9"]:
             self.keys_pressed["rot_cw"] = False
 
     def update(self, dt: float) -> np.ndarray:
         """Updates internal commanded velocities and returns [cmd_vx, cmd_vy, cmd_wz]."""
-        if self._key_release_times:
+        if self.mode != "CONTINUOUS" and self._key_release_times:
             now = time.time()
             for key, release_t in list(self._key_release_times.items()):
                 if now > release_t:
@@ -173,7 +210,7 @@ class FreeTeleopController:
                 return max(-max_val, current - rate * dt)
             else:
                 # Key released
-                if self.mode == "DIRECT":
+                if self.mode in ["DIRECT", "CONTINUOUS"]:
                     # Smooth natural decay to zero
                     if current > 0:
                         return max(0.0, current - self.a_decay * dt)

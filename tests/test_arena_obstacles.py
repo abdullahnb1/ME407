@@ -56,6 +56,14 @@ def test_threshold_heights():
     h_5mm = model_full.geom_size[thresh_5mm_id, 2] * 2.0
     assert np.isclose(h_5mm, 0.005, atol=1e-4)
 
+    # Verify horizontal orientation of threshold beveled ramps (no perpendicular component)
+    ramp_e_id = model_full.geom("door_threshold_ramp_e").id
+    ramp_n_id = model_full.geom("open_threshold_ramp_n").id
+    # door ramp rotated around X by -90 deg to align with Y (quat w = -x != 0, y=z=0)
+    assert not np.isclose(model_full.geom_quat[ramp_e_id, 1], 0.0)
+    # open ramp rotated to align with X (quat != identity)
+    assert not np.isclose(model_full.geom_quat[ramp_n_id, 2], 0.0)
+
 
 @pytest.mark.parametrize("robot_key", ["1", "2", "3"])
 def test_all_robots_have_sufficient_clearances(robot_key: str):

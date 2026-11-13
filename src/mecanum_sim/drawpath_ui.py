@@ -11,6 +11,16 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 
 import numpy as np
 
+try:
+    import matplotlib
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Circle, Rectangle
+except Exception:
+    matplotlib = None
+    plt = None
+    Circle = None
+    Rectangle = None
+
 from mecanum_sim.config import load_config, RobotConfig
 from mecanum_sim.trajectory import (
     CubicSplineTrajectory,
@@ -130,6 +140,7 @@ class DrawPathApp:
 
     def _init_gui(self) -> None:
         try:
+            global plt, matplotlib
             import tkinter as tk
             from tkinter import ttk, messagebox, filedialog
             import matplotlib
@@ -252,13 +263,13 @@ class DrawPathApp:
 
         # 4. Pillars at (2.2, +-2.0)
         for py in [2.0, -2.0]:
-            pillar = plt.Circle((2.2, py), 0.15, color="teal", alpha=0.6)
+            pillar = Circle((2.2, py), 0.15, color="teal", alpha=0.6) if Circle else plt.Circle((2.2, py), 0.15, color="teal", alpha=0.6)
             self.ax.add_patch(pillar)
 
         # 5. Crates
         crates = [(-2.5, 2.0), (-2.5, -2.0), (2.5, 0.85), (2.5, -0.85)]
         for cx, cy in crates:
-            crate = plt.Rectangle((cx - 0.15, cy - 0.15), 0.30, 0.30, color="saddlebrown", alpha=0.5)
+            crate = Rectangle((cx - 0.15, cy - 0.15), 0.30, 0.30, color="saddlebrown", alpha=0.5) if Rectangle else plt.Rectangle((cx - 0.15, cy - 0.15), 0.30, 0.30, color="saddlebrown", alpha=0.5)
             self.ax.add_patch(crate)
 
         # 6. Origin Marker

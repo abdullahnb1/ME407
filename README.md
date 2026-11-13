@@ -135,7 +135,7 @@ mecanum_sim/
 │   ├── test_model.py                   # MJCF compilation, velocity servos & closed-loop signs
 │   ├── test_controller.py              # Slew limits, anti-windup & binary CRC16 serial frames
 │   ├── test_spline_paths.py            # C^1 continuity, 10 presets & JSON waypoint save/load
-│   ├── test_teleop.py                  # Direct Drive, Cruise mode & emergency brake
+│   ├── test_teleop.py                  # Direct, Cruise, Continuous modes, Keypad & brake
 │   ├── test_drawpath_ui.py             # WaypointPlannerCore & non-interactive execution
 │   ├── test_arena_obstacles.py         # Doorway clearances & 8mm / 5mm ground thresholds
 │   ├── test_simulation.py              # Multi-rate stepping, camera video & CSV logging
@@ -179,7 +179,7 @@ mecanum_sim/
    ```bash
    python scripts/run_sim.py --robot 1 --mode free --gui
    ```
-   *Controls: `Up`/`Down` (Forward/Reverse), `Left`/`Right` (Lateral), `[` / `]` (Yaw), `M` (Toggle DIRECT/CRUISE), `B` (Brake), `V` (Cycle Camera).*
+   *Controls: Arrows or Keypad `8`/`5`/`4`/`6` (Forward/Reverse/Left/Right), Keypad `7`/`9` or `[` / `]` (Yaw CCW/CW), `M` (Cycle DIRECT -> CRUISE -> CONTINUOUS), `B` / `Space` (Brake), `V` (Cycle Camera).*
 
 2. **Benchmark Trajectory Tracking (Path Mode)**:
    ```bash

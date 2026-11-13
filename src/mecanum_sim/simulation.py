@@ -333,6 +333,24 @@ class MecanumSimulation:
             267: "next",
             259: "backspace",
             32: "space",
+            # Keypad / Numpad in GLFW
+            328: "8",
+            325: "5",
+            324: "4",
+            326: "6",
+            327: "7",
+            329: "9",
+            # Standard ASCII numbers
+            56: "8",
+            53: "5",
+            52: "4",
+            54: "6",
+            55: "7",
+            57: "9",
+            91: "[",
+            93: "]",
+            44: ",",
+            46: ".",
         }
         if keycode in GLFW_MAP:
             key_name = GLFW_MAP[keycode]
@@ -391,9 +409,9 @@ class MecanumSimulation:
                 print("   mecanum_sim: Interactive 3D Simulation Viewer Active")
                 print(f"   Robot: {self.robot.name} | Mode: {self.mode.upper()}")
                 print("   Controls:")
-                print("     - Drive: W / S (Forward/Reverse), A / D (Strafe Left/Right)")
-                print("     - Rotate: Q / E or [ / ] (Yaw CCW / CW)")
-                print("     - Driving Mode: M (Toggle DIRECT / CRUISE)")
+                print("     - Drive: Arrows or Keypad 8/5/4/6 (Forward/Reverse/Left/Right)")
+                print("     - Rotate: Keypad 7/9 or [ / ] (Yaw CCW / CW)")
+                print("     - Driving Mode: M (Cycle: DIRECT -> CRUISE -> CONTINUOUS)")
                 print("     - Emergency Brake: B / X / Space")
                 print("     - Reset Robot: R / Backspace")
                 print("     - Camera View: V (Cycle: Free Orbit -> Tracking -> Front Cam)")
@@ -449,6 +467,10 @@ class MecanumSimulation:
                 break
             if self.has_nan:
                 break
+
+            # Poll real-time continuous key state if in CONTINUOUS teleop mode
+            if viewer is not None and self.teleop.mode == "CONTINUOUS":
+                self.teleop.poll_continuous_keys()
 
             snapshot = self.step()
 

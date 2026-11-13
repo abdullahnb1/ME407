@@ -217,8 +217,8 @@ def generate_arena_doorway_xml(floor_friction: float = 0.8) -> str:
 
     <!-- 8mm Beveled Doorway Ground Threshold (Z=0.008m total height) -->
     <geom name="door_threshold_core" type="box" pos="0 0 0.004" size="0.015 0.40 0.004" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.9 0.6 0.1 1"/>
-    <geom name="door_threshold_ramp_e" type="cylinder" pos="0.015 0 0.004" size="0.004 0.40" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.9 0.6 0.1 1"/>
-    <geom name="door_threshold_ramp_w" type="cylinder" pos="-0.015 0 0.004" size="0.004 0.40" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.9 0.6 0.1 1"/>
+    <geom name="door_threshold_ramp_e" type="cylinder" zaxis="0 1 0" pos="0.015 0 0.004" size="0.004 0.40" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.9 0.6 0.1 1"/>
+    <geom name="door_threshold_ramp_w" type="cylinder" zaxis="0 1 0" pos="-0.015 0 0.004" size="0.004 0.40" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.9 0.6 0.1 1"/>
   </worldbody>
 </mujocoinclude>
 """
@@ -243,13 +243,13 @@ def generate_arena_full_xml(floor_friction: float = 0.8) -> str:
 
     <!-- 8mm Doorway Threshold -->
     <geom name="door_threshold_core" type="box" pos="0 0 0.004" size="0.015 0.40 0.004" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.9 0.6 0.1 1"/>
-    <geom name="door_threshold_ramp_e" type="cylinder" pos="0.015 0 0.004" size="0.004 0.40" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.9 0.6 0.1 1"/>
-    <geom name="door_threshold_ramp_w" type="cylinder" pos="-0.015 0 0.004" size="0.004 0.40" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.9 0.6 0.1 1"/>
+    <geom name="door_threshold_ramp_e" type="cylinder" zaxis="0 1 0" pos="0.015 0 0.004" size="0.004 0.40" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.9 0.6 0.1 1"/>
+    <geom name="door_threshold_ramp_w" type="cylinder" zaxis="0 1 0" pos="-0.015 0 0.004" size="0.004 0.40" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.9 0.6 0.1 1"/>
 
     <!-- 5mm Open-Arena Threshold at (-1.5, 2.0) -->
     <geom name="open_threshold_core" type="box" pos="-1.5 2.0 0.0025" size="0.50 0.015 0.0025" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.85 0.5 0.15 1"/>
-    <geom name="open_threshold_ramp_n" type="cylinder" pos="-1.5 2.015 0.0025" size="0.0025 0.50" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.85 0.5 0.15 1"/>
-    <geom name="open_threshold_ramp_s" type="cylinder" pos="-1.5 1.985 0.0025" size="0.0025 0.50" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.85 0.5 0.15 1"/>
+    <geom name="open_threshold_ramp_n" type="cylinder" zaxis="1 0 0" pos="-1.5 2.015 0.0025" size="0.0025 0.50" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.85 0.5 0.15 1"/>
+    <geom name="open_threshold_ramp_s" type="cylinder" zaxis="1 0 0" pos="-1.5 1.985 0.0025" size="0.0025 0.50" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.85 0.5 0.15 1"/>
 
     <!-- Cylindrical Pillars (radius 0.15m, height 1.0m) -->
     <geom name="pillar_left" type="cylinder" pos="2.2 2.0 0.50" size="0.15 0.50" contype="1" conaffinity="1" rgba="0.4 0.45 0.5 1"/>
