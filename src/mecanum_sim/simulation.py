@@ -53,6 +53,7 @@ class MecanumSimulation:
         mode: str = "free",
         preset: Optional[str] = None,
         waypoints_file: Optional[str] = None,
+        waypoints: Optional[List[Dict[str, float]]] = None,
         speed: Optional[float] = None,
         duration: Optional[float] = None,
         payload_mass: float = 0.0,
@@ -68,7 +69,11 @@ class MecanumSimulation:
         non_interactive: bool = False,
     ):
         self.mode = mode.lower()
-        self.preset = preset or ("doorway_and_threshold" if self.mode == "path" else None)
+        self.waypoints = waypoints
+        if self.waypoints is not None and len(self.waypoints) > 0:
+            self.preset = preset
+        else:
+            self.preset = preset or ("doorway_and_threshold" if self.mode == "path" else None)
         self.waypoints_file = waypoints_file
         self.user_speed = speed
         self.user_duration = duration
@@ -139,7 +144,7 @@ class MecanumSimulation:
             if "obstacle" in p or "corridor" in p:
                 return "full"
 
-        if mode in ["free", "draw"]:
+        if mode in ["free", "draw"] or (mode == "path" and self.waypoints is not None):
             return "full"
 
         # Default open for wide-field curves (figure8, cloverleaf, square, etc.)
@@ -187,7 +192,9 @@ class MecanumSimulation:
         """Initializes CubicSplineTrajectory for path mode or loaded waypoints."""
         nominal_spd = self.user_speed or self.robot.limits.nominal_speed
 
-        if self.waypoints_file:
+        if self.waypoints is not None and len(self.waypoints) > 0:
+            self.trajectory = create_trajectory(self.waypoints, nominal_speed=nominal_spd, duration=self.user_duration)
+        elif self.waypoints_file:
             wps, json_speed = load_waypoints_json(self.waypoints_file)
             spd = self.user_speed or json_speed
             self.trajectory = create_trajectory(wps, nominal_speed=spd, duration=self.user_duration)
@@ -527,7 +534,7 @@ class MecanumSimulation:
         # Export CSV telemetry
         csv_path: Optional[Path] = None
         if not self.no_csv and self.telemetry_records:
-            scenario_name = self.preset or self.mode
+            scenario_name = self.preset or ("drawn_path" if self.waypoints else self.mode)
             csv_path = self.output_dir / f"{self.robot.name}_{scenario_name}_telemetry.csv"
             self.export_csv(csv_path)
 

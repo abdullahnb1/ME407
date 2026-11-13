@@ -77,3 +77,43 @@ def test_draw_mode_non_interactive_execution(tmp_path: Path):
     assert not res["has_nan"]
     assert res["num_steps"] > 50
 
+
+def test_waypoint_planner_core_arena_and_payload():
+    """Verifies arena and payload setting on WaypointPlannerCore."""
+    core = WaypointPlannerCore(robot="1", nominal_speed=0.35, arena="open", payload_mass=15.0)
+    assert core.arena == "open"
+    assert np.isclose(core.payload_mass, 15.0)
+
+    core.set_arena("doorway")
+    assert core.arena == "doorway"
+
+    core.set_payload(25.5)
+    assert np.isclose(core.payload_mass, 25.5)
+
+
+def test_draw_mode_with_custom_waypoints(tmp_path: Path):
+    """Verifies that custom drawn/saved waypoints execute instead of hardcoded default."""
+    from mecanum_sim.trajectory import save_waypoints_json
+    wps = [
+        {"x": 0.0, "y": 0.0, "theta": 0.0},
+        {"x": 1.0, "y": 0.5, "theta": 0.1},
+        {"x": 2.0, "y": 0.0, "theta": 0.0},
+    ]
+    wp_file = tmp_path / "custom_drawn.json"
+    save_waypoints_json(wps, wp_file, nominal_speed=0.40)
+
+    res = run_draw_mode(
+        robot="1",
+        waypoints_file=str(wp_file),
+        arena="doorway",
+        payload_mass=10.0,
+        speed=0.40,
+        non_interactive=True,
+        output_dir=str(tmp_path),
+    )
+    assert res["status"] == "completed"
+    assert not res["has_nan"]
+    assert res["num_steps"] > 20
+    assert "drawn_path" in str(res["csv_path"])
+
+

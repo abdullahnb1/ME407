@@ -34,8 +34,20 @@ from mecanum_sim.trajectory import (
 class WaypointPlannerCore:
     """Pure mathematical waypoint planning, spline fitting, and file I/O core (zero GUI dependency)."""
 
-    def __init__(self, robot: str = "1", nominal_speed: float = 0.40):
-        self.cfg = load_config(robot=robot)
+    def __init__(
+        self,
+        robot: str = "1",
+        nominal_speed: float = 0.40,
+        arena: str = "auto",
+        payload_mass: float = 0.0,
+    ):
+        self.arena = str(arena)
+        self.payload_mass = max(0.0, float(payload_mass))
+        self.cfg = load_config(
+            robot=robot,
+            arena=self.arena if self.arena != "auto" else "open",
+            payload_mass=self.payload_mass,
+        )
         self.robot = self.cfg.robot
         self.nominal_speed = float(nominal_speed)
         self.waypoints: List[Dict[str, float]] = [
@@ -45,9 +57,21 @@ class WaypointPlannerCore:
 
     def select_robot(self, robot: str) -> RobotConfig:
         """Switches active robot profile and updates footprint dimensions."""
-        self.cfg = load_config(robot=robot)
+        self.cfg = load_config(
+            robot=robot,
+            arena=self.arena if self.arena != "auto" else "open",
+            payload_mass=self.payload_mass,
+        )
         self.robot = self.cfg.robot
         return self.robot
+
+    def set_arena(self, arena: str) -> str:
+        self.arena = str(arena)
+        return self.arena
+
+    def set_payload(self, payload: float) -> float:
+        self.payload_mass = max(0.0, float(payload))
+        return self.payload_mass
 
     def set_speed(self, speed: float) -> float:
         self.nominal_speed = max(0.05, float(speed))
@@ -126,10 +150,19 @@ class DrawPathApp:
         preset: Optional[str] = None,
         waypoints_file: Optional[str] = None,
         speed: float = 0.40,
+        arena: str = "auto",
+        payload_mass: float = 0.0,
         on_execute_callback: Optional[Any] = None,
     ):
-        self.core = WaypointPlannerCore(robot=robot, nominal_speed=speed)
+        self.core = WaypointPlannerCore(
+            robot=robot,
+            nominal_speed=speed,
+            arena=arena,
+            payload_mass=payload_mass,
+        )
         self.on_execute = on_execute_callback
+        self.execution_requested = False
+        self.execution_params: Dict[str, Any] = {}
 
         if waypoints_file:
             self.core.load_from_json(waypoints_file)
@@ -173,7 +206,19 @@ class DrawPathApp:
             ctrl_frame = ttk.LabelFrame(main_frame, text="Controls & Presets", padding=10)
             ctrl_frame.pack(side=tk.RIGHT, fill=tk.Y, padx=10, pady=10)
 
-            # Robot Selector
+            # 1. Arena Selector (Top of controls & presets)
+            ttk.Label(ctrl_frame, text="Select Arena:").pack(anchor=tk.W, pady=(0, 2))
+            self.arena_var = tk.StringVar(value=self.core.arena)
+            arena_cb = ttk.Combobox(
+                ctrl_frame,
+                textvariable=self.arena_var,
+                values=["auto", "full", "doorway", "open"],
+                state="readonly",
+            )
+            arena_cb.pack(fill=tk.X, pady=(0, 10))
+            arena_cb.bind("<<ComboboxSelected>>", self._on_arena_changed)
+
+            # 2. Robot Selector
             ttk.Label(ctrl_frame, text="Select Robot Profile:").pack(anchor=tk.W, pady=(0, 2))
             self.robot_var = tk.StringVar(value=self.core.robot.name)
             robot_cb = ttk.Combobox(
@@ -185,7 +230,7 @@ class DrawPathApp:
             robot_cb.pack(fill=tk.X, pady=(0, 10))
             robot_cb.bind("<<ComboboxSelected>>", self._on_robot_changed)
 
-            # Preset Selector
+            # 3. Preset Selector
             ttk.Label(ctrl_frame, text="Load Trajectory Preset:").pack(anchor=tk.W, pady=(0, 2))
             self.preset_var = tk.StringVar(value="Select preset...")
             preset_cb = ttk.Combobox(
@@ -208,17 +253,31 @@ class DrawPathApp:
             preset_cb.pack(fill=tk.X, pady=(0, 10))
             preset_cb.bind("<<ComboboxSelected>>", self._on_preset_selected)
 
-            # Cruising Speed Slider
-            ttk.Label(ctrl_frame, text="Nominal Speed (m/s):").pack(anchor=tk.W, pady=(0, 2))
+            # 4. Cruising Speed Slider
+            self.speed_lbl = ttk.Label(ctrl_frame, text=f"Nominal Speed: {self.core.nominal_speed:.2f} m/s")
+            self.speed_lbl.pack(anchor=tk.W, pady=(0, 2))
             self.speed_var = tk.DoubleVar(value=self.core.nominal_speed)
             speed_scale = ttk.Scale(
                 ctrl_frame,
                 from_=0.10,
                 to=0.80,
                 variable=self.speed_var,
-                command=lambda val: self.core.set_speed(float(val)),
+                command=self._on_speed_changed,
             )
             speed_scale.pack(fill=tk.X, pady=(0, 10))
+
+            # 5. Payload Mass Slider
+            self.payload_lbl = ttk.Label(ctrl_frame, text=f"Payload Mass: {self.core.payload_mass:.1f} kg")
+            self.payload_lbl.pack(anchor=tk.W, pady=(0, 2))
+            self.payload_var = tk.DoubleVar(value=self.core.payload_mass)
+            payload_scale = ttk.Scale(
+                ctrl_frame,
+                from_=0.0,
+                to=50.0,
+                variable=self.payload_var,
+                command=self._on_payload_changed,
+            )
+            payload_scale.pack(fill=tk.X, pady=(0, 10))
 
             # Buttons
             ttk.Button(ctrl_frame, text="Generate Spline", command=self._generate_spline_btn).pack(fill=tk.X, pady=4)
@@ -234,6 +293,8 @@ class DrawPathApp:
             self.status_lbl = ttk.Label(ctrl_frame, text="Left-click: Add WP | Right-click: Delete WP", wraplength=200)
             self.status_lbl.pack(fill=tk.X, pady=(15, 0))
 
+            self.root.protocol("WM_DELETE_WINDOW", self._close_window)
+
             self._draw_canvas()
         except Exception as e:
             print(f"[!] Warning: GUI initialization failed (headless environment): {e}")
@@ -245,37 +306,41 @@ class DrawPathApp:
         self.ax.set_ylim(-4.2, 4.2)
         self.ax.set_aspect("equal")
         self.ax.grid(True, linestyle="--", alpha=0.5)
-        self.ax.set_title(f"Top-Down Arena: {self.core.robot.name}")
+        self.ax.set_title(f"Top-Down Arena [{self.core.arena}]: {self.core.robot.name}")
         self.ax.set_xlabel("X (m) [Forward]")
         self.ax.set_ylabel("Y (m) [Left]")
 
-        # 1. Perimeter Walls (8x8m)
+        # 1. Perimeter Walls (8x8m) - in all arenas
         self.ax.plot([-4, 4, 4, -4, -4], [-4, -4, 4, 4, -4], "k-", linewidth=2.5, label="Arena Walls")
 
-        # 2. Partition Wall with 800mm doorway at X=0
-        self.ax.plot([0, 0], [0.4, 4.0], "gray", linewidth=3.5)
-        self.ax.plot([0, 0], [-4.0, -0.4], "gray", linewidth=3.5)
-        # 8mm Doorway Threshold
-        self.ax.plot([0, 0], [-0.4, 0.4], "orange", linewidth=4.0, label="8mm Doorway Threshold")
+        arena = self.core.arena.lower()
+        # 2. Partition Wall with 800mm doorway at X=0 (doorway, full, and auto)
+        if arena in ("doorway", "full", "auto"):
+            self.ax.plot([0, 0], [0.4, 4.0], "gray", linewidth=3.5)
+            self.ax.plot([0, 0], [-4.0, -0.4], "gray", linewidth=3.5)
+            # 8mm Doorway Threshold
+            self.ax.plot([0, 0], [-0.4, 0.4], "orange", linewidth=4.0, label="8mm Doorway Threshold")
 
-        # 3. 5mm Open Threshold at (-1.5, 2.0)
-        self.ax.plot([-1.5, -1.5], [1.5, 2.5], color="darkorange", linewidth=3.0, linestyle=":", label="5mm Threshold")
+        # 3. 5mm Open Threshold, Pillars, and Crates (full and auto)
+        if arena in ("full", "auto"):
+            # 5mm Open Threshold at (-1.5, 2.0)
+            self.ax.plot([-1.5, -1.5], [1.5, 2.5], color="darkorange", linewidth=3.0, linestyle=":", label="5mm Threshold")
 
-        # 4. Pillars at (2.2, +-2.0)
-        for py in [2.0, -2.0]:
-            pillar = Circle((2.2, py), 0.15, color="teal", alpha=0.6) if Circle else plt.Circle((2.2, py), 0.15, color="teal", alpha=0.6)
-            self.ax.add_patch(pillar)
+            # Pillars at (2.2, +-2.0)
+            for py in [2.0, -2.0]:
+                pillar = Circle((2.2, py), 0.15, color="teal", alpha=0.6) if Circle else plt.Circle((2.2, py), 0.15, color="teal", alpha=0.6)
+                self.ax.add_patch(pillar)
 
-        # 5. Crates
-        crates = [(-2.5, 2.0), (-2.5, -2.0), (2.5, 0.85), (2.5, -0.85)]
-        for cx, cy in crates:
-            crate = Rectangle((cx - 0.15, cy - 0.15), 0.30, 0.30, color="saddlebrown", alpha=0.5) if Rectangle else plt.Rectangle((cx - 0.15, cy - 0.15), 0.30, 0.30, color="saddlebrown", alpha=0.5)
-            self.ax.add_patch(crate)
+            # Crates
+            crates = [(-2.5, 2.0), (-2.5, -2.0), (2.5, 0.85), (2.5, -0.85)]
+            for cx, cy in crates:
+                crate = Rectangle((cx - 0.15, cy - 0.15), 0.30, 0.30, color="saddlebrown", alpha=0.5) if Rectangle else plt.Rectangle((cx - 0.15, cy - 0.15), 0.30, 0.30, color="saddlebrown", alpha=0.5)
+                self.ax.add_patch(crate)
 
-        # 6. Origin Marker
+        # 4. Origin Marker
         self.ax.plot(0, 0, "go", markersize=8, label="Origin (0,0)")
 
-        # 7. Draw Waypoints
+        # 5. Draw Waypoints
         if self.core.waypoints:
             xs = [wp["x"] for wp in self.core.waypoints]
             ys = [wp["y"] for wp in self.core.waypoints]
@@ -286,7 +351,7 @@ class DrawPathApp:
             poly_closed = np.vstack([poly, poly[0]])
             self.ax.plot(poly_closed[:, 0], poly_closed[:, 1], "g-", linewidth=2.0, label="Robot Footprint")
 
-        # 8. Draw Spline if generated
+        # 6. Draw Spline if generated
         if self.core.spline is not None:
             ts = np.linspace(0.0, self.core.spline.total_duration, 200)
             spline_pts = [self.core.spline.evaluate(t) for t in ts]
@@ -310,6 +375,20 @@ class DrawPathApp:
                 self.status_lbl.config(text=f"Removed WP: ({rem['x']:.2f}, {rem['y']:.2f})")
             self._draw_canvas()
 
+    def _on_arena_changed(self, event: Any) -> None:
+        self.core.set_arena(self.arena_var.get())
+        self._draw_canvas()
+
+    def _on_speed_changed(self, val: Any) -> None:
+        spd = float(val)
+        self.core.set_speed(spd)
+        self.speed_lbl.config(text=f"Nominal Speed: {spd:.2f} m/s")
+
+    def _on_payload_changed(self, val: Any) -> None:
+        pl = round(float(val), 1)
+        self.core.set_payload(pl)
+        self.payload_lbl.config(text=f"Payload Mass: {pl:.1f} kg")
+
     def _on_robot_changed(self, event: Any) -> None:
         r_name = self.robot_var.get()
         self.core.select_robot(r_name)
@@ -317,8 +396,6 @@ class DrawPathApp:
 
     def _on_preset_selected(self, event: Any) -> None:
         p_name = self.preset_var.get()
-        if p_name in get_preset_waypoints(p_name):
-            pass
         self.core.load_preset(p_name)
         self.core.generate_spline()
         self._draw_canvas()
@@ -341,6 +418,8 @@ class DrawPathApp:
         f = self.filedialog.askopenfilename(filetypes=[("JSON Files", "*.json")])
         if f:
             self.core.load_from_json(f)
+            self.speed_var.set(self.core.nominal_speed)
+            self.speed_lbl.config(text=f"Nominal Speed: {self.core.nominal_speed:.2f} m/s")
             self.core.generate_spline()
             self._draw_canvas()
 
@@ -348,13 +427,36 @@ class DrawPathApp:
         self.core.clear_waypoints()
         self._draw_canvas()
 
+    def _close_window(self) -> None:
+        try:
+            if hasattr(self, "root") and self.root:
+                self.root.quit()
+                self.root.destroy()
+                self.root = None
+        except Exception:
+            pass
+
     def _execute_btn(self) -> None:
         try:
+            if len(self.core.waypoints) < 2:
+                self.messagebox.showwarning(
+                    "Execution Warning",
+                    "At least 2 waypoints are required to execute a path.\nLeft-click on the arena canvas to add waypoints.",
+                )
+                return
             if self.core.spline is None:
                 self.core.generate_spline()
+            self.execution_params = {
+                "robot": self.robot_var.get(),
+                "arena": self.arena_var.get(),
+                "waypoints": [dict(wp) for wp in self.core.waypoints],
+                "speed": float(self.core.nominal_speed),
+                "payload_mass": float(self.core.payload_mass),
+            }
+            self.execution_requested = True
             if self.on_execute:
                 self.on_execute(self.core.waypoints, self.core.nominal_speed)
-            self.root.destroy()
+            self._close_window()
         except Exception as e:
             self.messagebox.showerror("Execution Error", str(e))
 
@@ -368,58 +470,78 @@ def run_draw_mode(
     preset: Optional[str] = None,
     waypoints_file: Optional[str] = None,
     speed: float = 0.40,
+    arena: str = "auto",
+    payload_mass: float = 0.0,
     non_interactive: bool = False,
     output_dir: str = "results",
+    **sim_kwargs: Any,
 ) -> Dict[str, Any]:
     """Runs draw mode interactively or executes headlessly when non_interactive=True."""
     from mecanum_sim.simulation import MecanumSimulation
 
-    core = WaypointPlannerCore(robot=robot, nominal_speed=speed)
+    core = WaypointPlannerCore(
+        robot=robot,
+        nominal_speed=speed,
+        arena=arena,
+        payload_mass=payload_mass,
+    )
     if waypoints_file:
         core.load_from_json(waypoints_file)
     elif preset:
         core.load_preset(preset)
-    else:
-        # Default doorway preset if none specified
+    elif non_interactive:
+        # Default doorway preset if none specified in non-interactive mode
         core.load_preset("doorway_and_threshold")
 
-    core.generate_spline()
+    if len(core.waypoints) >= 2:
+        core.generate_spline()
 
     if non_interactive:
         print(f"[Draw Mode] Running non-interactively with {len(core.waypoints)} waypoints...")
         sim = MecanumSimulation(
             robot=robot,
-            arena="auto",
+            arena=arena,
             mode="path",
-            preset=preset or "doorway_and_threshold",
+            preset=preset if preset else None,
+            waypoints=core.waypoints if preset is None else None,
             speed=speed,
+            payload_mass=payload_mass,
             output_dir=output_dir,
             gui=False,
+            **sim_kwargs,
         )
         return sim.run()
 
     # Launch GUI
-    result_box: Dict[str, Any] = {}
-
-    def on_exec(wps: List[Dict[str, float]], spd: float) -> None:
-        sim = MecanumSimulation(
-            robot=robot,
-            arena="auto",
-            mode="path",
-            preset=preset,
-            speed=spd,
-            output_dir=output_dir,
-            gui=True,
-        )
-        result_box.update(sim.run())
-
     app = DrawPathApp(
         robot=robot,
         preset=preset,
         waypoints_file=waypoints_file,
         speed=speed,
-        on_execute_callback=on_exec,
+        arena=arena,
+        payload_mass=payload_mass,
     )
     app.start()
-    return result_box
+
+    if app.execution_requested:
+        p = app.execution_params
+        print(
+            f"[Draw Mode] Executing path with {len(p['waypoints'])} waypoints in arena '{p['arena']}' "
+            f"(robot: {p['robot']}, payload: {p['payload_mass']} kg, speed: {p['speed']:.2f} m/s)..."
+        )
+        sim = MecanumSimulation(
+            robot=p["robot"],
+            arena=p["arena"],
+            mode="path",
+            preset=None,
+            waypoints=p["waypoints"],
+            speed=p["speed"],
+            payload_mass=p["payload_mass"],
+            output_dir=output_dir,
+            gui=True,
+            **sim_kwargs,
+        )
+        return sim.run()
+
+    return {}
 
