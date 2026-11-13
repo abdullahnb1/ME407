@@ -102,13 +102,6 @@ class MecanumSimulation:
         self.model, self.model_path = self._load_model(chosen_arena, floor_friction, payload_mass, payload_offset)
         self.data = mujoco.MjData(self.model)
 
-        # Initial spawn position: if ramps arena and no custom trajectory waypoints, spawn at ramp approach (-3.2, 0.0)
-        if chosen_arena == "ramps" and self.waypoints is None:
-            self.data.qpos[0] = -3.2
-            self.data.qpos[1] = 0.0
-            self.data.qpos[2] = 0.05
-            mujoco.mj_forward(self.model, self.data)
-
         # 4. Resolve bodies, joints, sensors
         self.base_id = self.model.body("base_link").id
 

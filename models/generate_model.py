@@ -272,7 +272,7 @@ def generate_arena_full_xml(floor_friction: float = 0.8) -> str:
 
 
 def generate_arena_ramps_xml(floor_friction: float = 0.8) -> str:
-    """Generates arena_ramps.xml featuring a central overpass bridge, climb/descent ramps, slalom pylons, and speed humps."""
+    """Generates arena_ramps.xml with open central spawn at (0,0), North ramp bridge, and South obstacle lane."""
     return f"""<mujocoinclude>
   <worldbody>
     <light diffuse=".8 .8 .8" pos="0 0 5" dir="0 0 -1" castshadow="true"/>
@@ -285,49 +285,46 @@ def generate_arena_ramps_xml(floor_friction: float = 0.8) -> str:
     <geom name="wall_w" type="box" pos="-4.0 0 0.25" size="0.04 4.0 0.25" contype="1" conaffinity="1" rgba="0.5 0.55 0.6 0.6"/>
 
     <!-- ======================================================== -->
-    <!-- CENTRAL OVERPASS BRIDGE & DUAL RAMPS (Y in [-0.8, +0.8]) -->
+    <!-- NORTH OVERPASS BRIDGE & DUAL RAMPS (Y in [1.3, 2.7])     -->
+    <!-- Center Y = 2.0m, Width = 1.4m (half-width = 0.70m)       -->
     <!-- ======================================================== -->
-    <!-- West Climb Ramp: length 1.6m, rises 0.0 to 0.08m (2.86 deg incline) -->
-    <geom name="ramp_climb" type="box" pos="-1.6 0 0.04" size="0.80 0.80 0.006" euler="0 -0.05 0" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.35 0.40 0.48 1"/>
+    <!-- West Climb Ramp: length 1.6m (X in [-2.4, -0.8]), rises 0.0 to 0.08m (2.86 deg) -->
+    <geom name="ramp_climb" type="box" pos="-1.6 2.0 0.04" size="0.80 0.70 0.006" euler="0 -0.05 0" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.35 0.40 0.48 1"/>
     <!-- Climb Ramp Curbs / Safety Edges -->
-    <geom name="ramp_climb_curb_l" type="box" pos="-1.6 0.82 0.065" size="0.80 0.02 0.03" euler="0 -0.05 0" contype="1" conaffinity="1" rgba="0.95 0.65 0.15 1"/>
-    <geom name="ramp_climb_curb_r" type="box" pos="-1.6 -0.82 0.065" size="0.80 0.02 0.03" euler="0 -0.05 0" contype="1" conaffinity="1" rgba="0.95 0.65 0.15 1"/>
+    <geom name="ramp_climb_curb_l" type="box" pos="-1.6 2.72 0.065" size="0.80 0.02 0.03" euler="0 -0.05 0" contype="1" conaffinity="1" rgba="0.95 0.65 0.15 1"/>
+    <geom name="ramp_climb_curb_r" type="box" pos="-1.6 1.28 0.065" size="0.80 0.02 0.03" euler="0 -0.05 0" contype="1" conaffinity="1" rgba="0.95 0.65 0.15 1"/>
 
     <!-- Elevated Bridge Plateau: X in [-0.8, +0.8], height 0.08m -->
-    <geom name="bridge_plateau" type="box" pos="0 0 0.04" size="0.80 0.80 0.04" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.25 0.32 0.40 1"/>
+    <geom name="bridge_plateau" type="box" pos="0 2.0 0.04" size="0.80 0.70 0.04" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.25 0.32 0.40 1"/>
     <!-- Plateau Side Guardrails -->
-    <geom name="bridge_rail_l" type="box" pos="0 0.82 0.11" size="0.80 0.02 0.04" contype="1" conaffinity="1" rgba="0.95 0.65 0.15 1"/>
-    <geom name="bridge_rail_r" type="box" pos="0 -0.82 0.11" size="0.80 0.02 0.04" contype="1" conaffinity="1" rgba="0.95 0.65 0.15 1"/>
+    <geom name="bridge_rail_l" type="box" pos="0 2.72 0.11" size="0.80 0.02 0.04" contype="1" conaffinity="1" rgba="0.95 0.65 0.15 1"/>
+    <geom name="bridge_rail_r" type="box" pos="0 1.28 0.11" size="0.80 0.02 0.04" contype="1" conaffinity="1" rgba="0.95 0.65 0.15 1"/>
 
-    <!-- East Descent Ramp: length 1.6m, descends 0.08 to 0.0m -->
-    <geom name="ramp_descent" type="box" pos="1.6 0 0.04" size="0.80 0.80 0.006" euler="0 0.05 0" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.35 0.40 0.48 1"/>
+    <!-- East Descent Ramp: length 1.6m (X in [+0.8, +2.4]), descends 0.08 to 0.0m -->
+    <geom name="ramp_descent" type="box" pos="1.6 2.0 0.04" size="0.80 0.70 0.006" euler="0 0.05 0" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.35 0.40 0.48 1"/>
     <!-- Descent Ramp Curbs -->
-    <geom name="ramp_desc_curb_l" type="box" pos="1.6 0.82 0.065" size="0.80 0.02 0.03" euler="0 0.05 0" contype="1" conaffinity="1" rgba="0.95 0.65 0.15 1"/>
-    <geom name="ramp_desc_curb_r" type="box" pos="1.6 -0.82 0.065" size="0.80 0.02 0.03" euler="0 0.05 0" contype="1" conaffinity="1" rgba="0.95 0.65 0.15 1"/>
+    <geom name="ramp_desc_curb_l" type="box" pos="1.6 2.72 0.065" size="0.80 0.02 0.03" euler="0 0.05 0" contype="1" conaffinity="1" rgba="0.95 0.65 0.15 1"/>
+    <geom name="ramp_desc_curb_r" type="box" pos="1.6 1.28 0.065" size="0.80 0.02 0.03" euler="0 0.05 0" contype="1" conaffinity="1" rgba="0.95 0.65 0.15 1"/>
 
     <!-- ======================================================== -->
-    <!-- NORTH SLALOM & SPEED TABLE LANE (Y in [+1.6, +3.2])     -->
+    <!-- SOUTH OBSTACLE & SLALOM LANE (Y in [-2.7, -1.3])         -->
+    <!-- Center Y = -2.0m, Width = 1.4m (half-width = 0.70m)      -->
     <!-- ======================================================== -->
-    <!-- Speed Table / Hump at X = -2.5, Y = 2.4 (Height 12mm) -->
-    <geom name="speed_hump_w" type="box" pos="-2.5 2.4 0.006" size="0.35 0.70 0.006" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.9 0.5 0.1 1"/>
-    <geom name="speed_hump_e" type="box" pos="2.5 2.4 0.006" size="0.35 0.70 0.006" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.9 0.5 0.1 1"/>
+    <!-- Speed Table / Hump at X = -2.4, Y = -2.0 (Height 12mm) -->
+    <geom name="speed_hump_w" type="box" pos="-2.4 -2.0 0.006" size="0.35 0.60 0.006" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.9 0.5 0.1 1"/>
+    <geom name="speed_hump_e" type="box" pos="2.4 -2.0 0.006" size="0.35 0.60 0.006" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.9 0.5 0.1 1"/>
 
-    <!-- Slalom Agility Pylons -->
-    <geom name="pylon_1" type="cylinder" pos="-1.2 2.4 0.20" size="0.12 0.20" contype="1" conaffinity="1" rgba="0.15 0.70 0.65 0.9"/>
-    <geom name="pylon_2" type="cylinder" pos="0.0 2.4 0.20" size="0.12 0.20" contype="1" conaffinity="1" rgba="0.15 0.70 0.65 0.9"/>
-    <geom name="pylon_3" type="cylinder" pos="1.2 2.4 0.20" size="0.12 0.20" contype="1" conaffinity="1" rgba="0.15 0.70 0.65 0.9"/>
+    <!-- Slalom Agility Pylons at X = -1.0, 0.0, 1.0, Y = -2.0 -->
+    <geom name="pylon_1" type="cylinder" pos="-1.0 -2.0 0.20" size="0.12 0.20" contype="1" conaffinity="1" rgba="0.15 0.70 0.65 0.9"/>
+    <geom name="pylon_2" type="cylinder" pos="0.0 -2.0 0.20" size="0.12 0.20" contype="1" conaffinity="1" rgba="0.15 0.70 0.65 0.9"/>
+    <geom name="pylon_3" type="cylinder" pos="1.0 -2.0 0.20" size="0.12 0.20" contype="1" conaffinity="1" rgba="0.15 0.70 0.65 0.9"/>
 
-    <!-- ======================================================== -->
-    <!-- SOUTH CAMBER WEDGE & RUMBLE STRIP LANE (Y in [-3.2, -1.6])-->
-    <!-- ======================================================== -->
-    <!-- Transverse Rumble Strips (Height 6mm, spacing 0.25m) -->
-    <geom name="rumble_1" type="box" pos="-2.0 -2.4 0.003" size="0.02 0.70 0.003" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.85 0.3 0.2 1"/>
-    <geom name="rumble_2" type="box" pos="-1.75 -2.4 0.003" size="0.02 0.70 0.003" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.85 0.3 0.2 1"/>
-    <geom name="rumble_3" type="box" pos="-1.50 -2.4 0.003" size="0.02 0.70 0.003" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.85 0.3 0.2 1"/>
-    <geom name="rumble_4" type="box" pos="-1.25 -2.4 0.003" size="0.02 0.70 0.003" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.85 0.3 0.2 1"/>
+    <!-- Transverse Rumble Strips (Height 6mm, spacing 0.25m, at Y = -2.0) -->
+    <geom name="rumble_1" type="box" pos="-0.50 -2.0 0.003" size="0.02 0.60 0.003" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.85 0.3 0.2 1"/>
+    <geom name="rumble_2" type="box" pos="-0.25 -2.0 0.003" size="0.02 0.60 0.003" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.85 0.3 0.2 1"/>
 
-    <!-- Lateral Banked Camber Wedge (Roll Tilt 3.4 deg) at X in [0.5, 2.3] -->
-    <geom name="banked_wedge" type="box" pos="1.4 -2.4 0.015" size="0.90 0.60 0.006" euler="0.06 0 0" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.45 0.35 0.55 1"/>
+    <!-- Lateral Banked Camber Wedge (Roll Tilt 3.4 deg) at X in [0.3, 1.7] -->
+    <geom name="banked_wedge" type="box" pos="1.0 -2.0 0.015" size="0.70 0.50 0.006" euler="0.06 0 0" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.45 0.35 0.55 1"/>
   </worldbody>
 </mujocoinclude>
 """

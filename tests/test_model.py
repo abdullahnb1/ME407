@@ -197,11 +197,12 @@ def test_payload_isolation_keeps_base_unladen(tmp_path: Path):
 
 
 def test_ramps_arena_simulation():
-    """Verifies that the ramps arena loads, spawns the robot at the ramp approach, and simulates cleanly."""
+    """Verifies that the ramps arena loads, spawns the robot cleanly on the central runway, and simulates cleanly."""
     from mecanum_sim.simulation import MecanumSimulation
 
     sim = MecanumSimulation(robot="1", arena="ramps", mode="free", duration=0.10, no_csv=True)
-    assert np.isclose(sim.data.qpos[0], -3.2, atol=0.01)
+    assert np.isclose(sim.data.qpos[0], 0.0, atol=0.01)
+    assert np.isclose(sim.data.qpos[1], 0.0, atol=0.01)
     res = sim.run()
     assert res["status"] == "completed"
     assert not res["has_nan"]
