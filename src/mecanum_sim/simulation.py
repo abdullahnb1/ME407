@@ -102,6 +102,13 @@ class MecanumSimulation:
         self.model, self.model_path = self._load_model(chosen_arena, floor_friction, payload_mass, payload_offset)
         self.data = mujoco.MjData(self.model)
 
+        # Initial spawn position: if ramps arena and no custom trajectory waypoints, spawn at ramp approach (-3.2, 0.0)
+        if chosen_arena == "ramps" and self.waypoints is None:
+            self.data.qpos[0] = -3.2
+            self.data.qpos[1] = 0.0
+            self.data.qpos[2] = 0.05
+            mujoco.mj_forward(self.model, self.data)
+
         # 4. Resolve bodies, joints, sensors
         self.base_id = self.model.body("base_link").id
 
@@ -169,21 +176,43 @@ class MecanumSimulation:
         }
         prefix = short_names.get(self.robot.name, self.robot.name)
 
-        if arena == "open":
-            scene_path = models_dir / f"{prefix}_open.xml"
-        elif arena == "doorway":
-            scene_path = models_dir / f"{prefix}_doorway.xml"
+        # Dynamic payload: write to dedicated _payload files to NEVER pollute base unladen models
+        if payload_mass > 0.0 or payload_offset is not None:
+            scene_path = models_dir / f"{prefix}_{arena}_payload.xml"
+            if not scene_path.exists():
+                generate_all_models(
+                    models_dir=models_dir,
+                    robots=[self.robot.name],
+                    payload_mass=payload_mass,
+                    payload_offset=payload_offset,
+                    floor_friction=friction,
+                )
+            else:
+                # Ensure payload params match current run
+                generate_all_models(
+                    models_dir=models_dir,
+                    robots=[self.robot.name],
+                    payload_mass=payload_mass,
+                    payload_offset=payload_offset,
+                    floor_friction=friction,
+                )
         else:
-            scene_path = models_dir / f"{self.robot.name}.xml"
+            if arena == "open":
+                scene_path = models_dir / f"{prefix}_open.xml"
+            elif arena == "doorway":
+                scene_path = models_dir / f"{prefix}_doorway.xml"
+            elif arena == "ramps":
+                scene_path = models_dir / f"{prefix}_ramps.xml"
+            else:
+                scene_path = models_dir / f"{self.robot.name}.xml"
 
-        if not scene_path.exists() or payload_mass > 0.0:
-            generate_all_models(
-                models_dir=models_dir,
-                robots=[self.robot.name],
-                payload_mass=payload_mass,
-                payload_offset=payload_offset,
-                floor_friction=friction,
-            )
+            if not scene_path.exists():
+                generate_all_models(
+                    models_dir=models_dir,
+                    robots=[self.robot.name],
+                    payload_mass=0.0,
+                    floor_friction=friction,
+                )
 
         model = mujoco.MjModel.from_xml_path(str(scene_path))
         return model, scene_path
@@ -418,7 +447,7 @@ class MecanumSimulation:
                 print("   Controls:")
                 print("     - Drive: Arrows or Keypad 8/5/4/6 (Forward/Reverse/Left/Right)")
                 print("     - Rotate: Keypad 7/9 or [ / ] (Yaw CCW / CW)")
-                print("     - Driving Mode: M (Cycle: DIRECT -> CRUISE -> CONTINUOUS)")
+                print("     - Driving Mode: M (Cycle: CONTINUOUS -> DIRECT -> CRUISE)")
                 print("     - Emergency Brake: B / X / Space")
                 print("     - Reset Robot: R / Backspace")
                 print("     - Camera View: V (Cycle: Free Orbit -> Tracking -> Front Cam)")

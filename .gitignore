@@ -38,3 +38,5 @@ local/
 *.mp4
 *.gif
 *.log
+*payload*.xml
+

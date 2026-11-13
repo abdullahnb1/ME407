@@ -21,10 +21,6 @@
       <!-- Chassis Structural Geoms -->
       <geom name="chassis_col_geom" type="box" pos="0 0 0.0150" size="0.1700 0.0905 0.0350" mass="5.000" contype="1" conaffinity="1" rgba="0.2000 0.3500 0.6500 1.0000"/>
       <geom name="chassis_top_plate" class="visual_only" type="box" pos="0 0 0.0500" size="0.1800 0.1600 0.003" rgba="0.15 0.15 0.18 1"/>
-      <!-- Configurable Payload -->
-      <body name="payload_block" pos="0.0000 0.0000 0.1100">
-        <geom name="payload_geom" type="box" size="0.10 0.08 0.05" mass="15.000" contype="1" conaffinity="1" rgba="0.9 0.7 0.1 0.9"/>
-      </body>
 
       <!-- Wheel: FL -->
       <body name="fl_wheel" pos="0.1200 0.1200 0.0000">

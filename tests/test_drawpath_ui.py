@@ -117,3 +117,19 @@ def test_draw_mode_with_custom_waypoints(tmp_path: Path):
     assert "drawn_path" in str(res["csv_path"])
 
 
+def test_draw_mode_ramps_arena_and_high_speed(tmp_path: Path):
+    """Verifies non-interactive execution with the ramps arena and increased speed limit."""
+    res = run_draw_mode(
+        robot="1",
+        preset="forward_reverse_stress",
+        arena="ramps",
+        speed=1.80,
+        non_interactive=True,
+        output_dir=str(tmp_path),
+    )
+    assert res["status"] == "completed"
+    assert not res["has_nan"]
+    assert res["num_steps"] > 20
+
+
+

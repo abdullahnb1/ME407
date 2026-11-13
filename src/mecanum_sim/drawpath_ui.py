@@ -212,7 +212,7 @@ class DrawPathApp:
             arena_cb = ttk.Combobox(
                 ctrl_frame,
                 textvariable=self.arena_var,
-                values=["auto", "full", "doorway", "open"],
+                values=["auto", "full", "doorway", "open", "ramps"],
                 state="readonly",
             )
             arena_cb.pack(fill=tk.X, pady=(0, 10))
@@ -260,7 +260,7 @@ class DrawPathApp:
             speed_scale = ttk.Scale(
                 ctrl_frame,
                 from_=0.10,
-                to=0.80,
+                to=2.00,
                 variable=self.speed_var,
                 command=self._on_speed_changed,
             )
@@ -290,7 +290,7 @@ class DrawPathApp:
             exec_btn = ttk.Button(ctrl_frame, text="EXECUTE PATH", command=self._execute_btn)
             exec_btn.pack(fill=tk.X, pady=6)
 
-            self.status_lbl = ttk.Label(ctrl_frame, text="Left-click: Add WP | Right-click: Delete WP", wraplength=200)
+            self.status_lbl = ttk.Label(ctrl_frame, text="LClick: Add Point | RClick: Delete Point", wraplength=150)
             self.status_lbl.pack(fill=tk.X, pady=(15, 0))
 
             self.root.protocol("WM_DELETE_WINDOW", self._close_window)
@@ -337,6 +337,39 @@ class DrawPathApp:
                 crate = Rectangle((cx - 0.15, cy - 0.15), 0.30, 0.30, color="saddlebrown", alpha=0.5) if Rectangle else plt.Rectangle((cx - 0.15, cy - 0.15), 0.30, 0.30, color="saddlebrown", alpha=0.5)
                 self.ax.add_patch(crate)
 
+        elif arena == "ramps":
+            # Central Bridge Structure:
+            # Climb ramp: X in [-2.4, -0.8], Y in [-0.8, 0.8]
+            climb = Rectangle((-2.4, -0.8), 1.6, 1.6, color="slategray", alpha=0.5, label="Climb Ramp (~3°)") if Rectangle else None
+            plateau = Rectangle((-0.8, -0.8), 1.6, 1.6, color="darkslateblue", alpha=0.6, label="Bridge Plateau (80mm)") if Rectangle else None
+            desc = Rectangle((0.8, -0.8), 1.6, 1.6, color="slategray", alpha=0.5, label="Descent Ramp (~3°)") if Rectangle else None
+            for p_patch in [climb, plateau, desc]:
+                if p_patch:
+                    self.ax.add_patch(p_patch)
+
+            # Plateau Safety Guardrails
+            self.ax.plot([-0.8, 0.8], [0.82, 0.82], color="gold", linewidth=3.0, label="Bridge Rails")
+            self.ax.plot([-0.8, 0.8], [-0.82, -0.82], color="gold", linewidth=3.0)
+
+            # North Lane: Slalom Pylons & Speed Tables
+            for px in [-1.2, 0.0, 1.2]:
+                pyl = Circle((px, 2.4), 0.12, color="teal", alpha=0.7) if Circle else None
+                if pyl:
+                    self.ax.add_patch(pyl)
+            ht_w = Rectangle((-2.85, 1.7), 0.7, 1.4, color="darkorange", alpha=0.4, label="Speed Tables") if Rectangle else None
+            ht_e = Rectangle((2.15, 1.7), 0.7, 1.4, color="darkorange", alpha=0.4) if Rectangle else None
+            if ht_w:
+                self.ax.add_patch(ht_w)
+            if ht_e:
+                self.ax.add_patch(ht_e)
+
+            # South Lane: Rumble Strips & Banked Camber
+            for rx in [-2.0, -1.75, -1.50, -1.25]:
+                self.ax.plot([rx, rx], [-3.1, -1.7], color="crimson", linewidth=2.0)
+            wedge_patch = Rectangle((0.5, -3.0), 1.8, 1.2, color="purple", alpha=0.35, label="Banked Camber (3.4°)") if Rectangle else None
+            if wedge_patch:
+                self.ax.add_patch(wedge_patch)
+
         # 4. Origin Marker
         self.ax.plot(0, 0, "go", markersize=8, label="Origin (0,0)")
 
@@ -376,7 +409,12 @@ class DrawPathApp:
             self._draw_canvas()
 
     def _on_arena_changed(self, event: Any) -> None:
-        self.core.set_arena(self.arena_var.get())
+        new_arena = self.arena_var.get()
+        self.core.set_arena(new_arena)
+        if new_arena == "ramps" and len(self.core.waypoints) == 1 and self.core.waypoints[0]["x"] == 0.0:
+            self.core.waypoints[0]["x"] = -3.2
+        elif new_arena != "ramps" and len(self.core.waypoints) == 1 and self.core.waypoints[0]["x"] == -3.2:
+            self.core.waypoints[0]["x"] = 0.0
         self._draw_canvas()
 
     def _on_speed_changed(self, val: Any) -> None:
@@ -424,7 +462,8 @@ class DrawPathApp:
             self._draw_canvas()
 
     def _reset_btn(self) -> None:
-        self.core.clear_waypoints()
+        start_x = -3.2 if self.core.arena.lower() == "ramps" else 0.0
+        self.core.clear_waypoints(start_pos=(start_x, 0.0, 0.0))
         self._draw_canvas()
 
     def _close_window(self) -> None:

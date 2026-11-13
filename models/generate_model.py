@@ -271,12 +271,76 @@ def generate_arena_full_xml(floor_friction: float = 0.8) -> str:
 """
 
 
+def generate_arena_ramps_xml(floor_friction: float = 0.8) -> str:
+    """Generates arena_ramps.xml featuring a central overpass bridge, climb/descent ramps, slalom pylons, and speed humps."""
+    return f"""<mujocoinclude>
+  <worldbody>
+    <light diffuse=".8 .8 .8" pos="0 0 5" dir="0 0 -1" castshadow="true"/>
+    <geom name="floor" type="plane" size="4.0 4.0 0.1" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" material="grid_mat"/>
+
+    <!-- Perimeter Boundary Walls (8x8m) -->
+    <geom name="wall_n" type="box" pos="0 4.0 0.25" size="4.0 0.04 0.25" contype="1" conaffinity="1" rgba="0.5 0.55 0.6 0.6"/>
+    <geom name="wall_s" type="box" pos="0 -4.0 0.25" size="4.0 0.04 0.25" contype="1" conaffinity="1" rgba="0.5 0.55 0.6 0.6"/>
+    <geom name="wall_e" type="box" pos="4.0 0 0.25" size="0.04 4.0 0.25" contype="1" conaffinity="1" rgba="0.5 0.55 0.6 0.6"/>
+    <geom name="wall_w" type="box" pos="-4.0 0 0.25" size="0.04 4.0 0.25" contype="1" conaffinity="1" rgba="0.5 0.55 0.6 0.6"/>
+
+    <!-- ======================================================== -->
+    <!-- CENTRAL OVERPASS BRIDGE & DUAL RAMPS (Y in [-0.8, +0.8]) -->
+    <!-- ======================================================== -->
+    <!-- West Climb Ramp: length 1.6m, rises 0.0 to 0.08m (2.86 deg incline) -->
+    <geom name="ramp_climb" type="box" pos="-1.6 0 0.04" size="0.80 0.80 0.006" euler="0 -0.05 0" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.35 0.40 0.48 1"/>
+    <!-- Climb Ramp Curbs / Safety Edges -->
+    <geom name="ramp_climb_curb_l" type="box" pos="-1.6 0.82 0.065" size="0.80 0.02 0.03" euler="0 -0.05 0" contype="1" conaffinity="1" rgba="0.95 0.65 0.15 1"/>
+    <geom name="ramp_climb_curb_r" type="box" pos="-1.6 -0.82 0.065" size="0.80 0.02 0.03" euler="0 -0.05 0" contype="1" conaffinity="1" rgba="0.95 0.65 0.15 1"/>
+
+    <!-- Elevated Bridge Plateau: X in [-0.8, +0.8], height 0.08m -->
+    <geom name="bridge_plateau" type="box" pos="0 0 0.04" size="0.80 0.80 0.04" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.25 0.32 0.40 1"/>
+    <!-- Plateau Side Guardrails -->
+    <geom name="bridge_rail_l" type="box" pos="0 0.82 0.11" size="0.80 0.02 0.04" contype="1" conaffinity="1" rgba="0.95 0.65 0.15 1"/>
+    <geom name="bridge_rail_r" type="box" pos="0 -0.82 0.11" size="0.80 0.02 0.04" contype="1" conaffinity="1" rgba="0.95 0.65 0.15 1"/>
+
+    <!-- East Descent Ramp: length 1.6m, descends 0.08 to 0.0m -->
+    <geom name="ramp_descent" type="box" pos="1.6 0 0.04" size="0.80 0.80 0.006" euler="0 0.05 0" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.35 0.40 0.48 1"/>
+    <!-- Descent Ramp Curbs -->
+    <geom name="ramp_desc_curb_l" type="box" pos="1.6 0.82 0.065" size="0.80 0.02 0.03" euler="0 0.05 0" contype="1" conaffinity="1" rgba="0.95 0.65 0.15 1"/>
+    <geom name="ramp_desc_curb_r" type="box" pos="1.6 -0.82 0.065" size="0.80 0.02 0.03" euler="0 0.05 0" contype="1" conaffinity="1" rgba="0.95 0.65 0.15 1"/>
+
+    <!-- ======================================================== -->
+    <!-- NORTH SLALOM & SPEED TABLE LANE (Y in [+1.6, +3.2])     -->
+    <!-- ======================================================== -->
+    <!-- Speed Table / Hump at X = -2.5, Y = 2.4 (Height 12mm) -->
+    <geom name="speed_hump_w" type="box" pos="-2.5 2.4 0.006" size="0.35 0.70 0.006" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.9 0.5 0.1 1"/>
+    <geom name="speed_hump_e" type="box" pos="2.5 2.4 0.006" size="0.35 0.70 0.006" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.9 0.5 0.1 1"/>
+
+    <!-- Slalom Agility Pylons -->
+    <geom name="pylon_1" type="cylinder" pos="-1.2 2.4 0.20" size="0.12 0.20" contype="1" conaffinity="1" rgba="0.15 0.70 0.65 0.9"/>
+    <geom name="pylon_2" type="cylinder" pos="0.0 2.4 0.20" size="0.12 0.20" contype="1" conaffinity="1" rgba="0.15 0.70 0.65 0.9"/>
+    <geom name="pylon_3" type="cylinder" pos="1.2 2.4 0.20" size="0.12 0.20" contype="1" conaffinity="1" rgba="0.15 0.70 0.65 0.9"/>
+
+    <!-- ======================================================== -->
+    <!-- SOUTH CAMBER WEDGE & RUMBLE STRIP LANE (Y in [-3.2, -1.6])-->
+    <!-- ======================================================== -->
+    <!-- Transverse Rumble Strips (Height 6mm, spacing 0.25m) -->
+    <geom name="rumble_1" type="box" pos="-2.0 -2.4 0.003" size="0.02 0.70 0.003" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.85 0.3 0.2 1"/>
+    <geom name="rumble_2" type="box" pos="-1.75 -2.4 0.003" size="0.02 0.70 0.003" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.85 0.3 0.2 1"/>
+    <geom name="rumble_3" type="box" pos="-1.50 -2.4 0.003" size="0.02 0.70 0.003" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.85 0.3 0.2 1"/>
+    <geom name="rumble_4" type="box" pos="-1.25 -2.4 0.003" size="0.02 0.70 0.003" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.85 0.3 0.2 1"/>
+
+    <!-- Lateral Banked Camber Wedge (Roll Tilt 3.4 deg) at X in [0.5, 2.3] -->
+    <geom name="banked_wedge" type="box" pos="1.4 -2.4 0.015" size="0.90 0.60 0.006" euler="0.06 0 0" contype="1" conaffinity="1" condim="3" friction="{floor_friction:.3f} 0.005 0.0001" rgba="0.45 0.35 0.55 1"/>
+  </worldbody>
+</mujocoinclude>
+"""
+
+
 def generate_composed_scene_xml(
     robot_name: str,
     arena_type: str,
     timestep: float = 0.002,
+    body_filename: Optional[str] = None,
 ) -> str:
     """Generates the composed root MJCF scene file linking robot body and arena via <include>."""
+    body_inc = body_filename or f"robots/{robot_name}_body.xml"
     return f"""<mujoco model="{robot_name}_{arena_type}">
   <compiler angle="radian"/>
   <option timestep="{timestep:.4f}" gravity="0 0 -9.81" integrator="implicitfast" solver="Newton" cone="elliptic" impratio="10" iterations="60" tolerance="1e-8"/>
@@ -293,7 +357,7 @@ def generate_composed_scene_xml(
   </asset>
 
   <include file="scenes/arena_{arena_type}.xml"/>
-  <include file="robots/{robot_name}_body.xml"/>
+  <include file="{body_inc}"/>
 </mujoco>
 """
 
@@ -318,6 +382,7 @@ def generate_all_models(
     (scenes_dir / "arena_open.xml").write_text(generate_arena_open_xml(floor_friction), encoding="utf-8")
     (scenes_dir / "arena_doorway.xml").write_text(generate_arena_doorway_xml(floor_friction), encoding="utf-8")
     (scenes_dir / "arena_full.xml").write_text(generate_arena_full_xml(floor_friction), encoding="utf-8")
+    (scenes_dir / "arena_ramps.xml").write_text(generate_arena_ramps_xml(floor_friction), encoding="utf-8")
     print(f"Generated arena XMLs in {scenes_dir}")
 
     # 2. For each robot, generate body XML and composed scenes
@@ -325,13 +390,6 @@ def generate_all_models(
         cfg = load_config(robot=r_key, payload_mass=payload_mass, payload_offset=payload_offset)
         r_name = cfg.robot.name
 
-        body_xml = generate_robot_body_xml(cfg.robot, payload_mass, payload_offset)
-        body_path = robots_dir / f"{r_name}_body.xml"
-        body_path.write_text(body_xml, encoding="utf-8")
-        print(f"Generated robot body XML: {body_path}")
-
-        # Composed scenes: open, doorway, and full
-        # Map robot short names for convenience:
         short_names = {
             "robot_1_compact": "robot_1",
             "robot_2_heavy": "robot_2",
@@ -339,22 +397,41 @@ def generate_all_models(
         }
         prefix = short_names.get(r_name, r_name)
 
-        # Generate composed entries:
-        # e.g., models/robot_1_open.xml, models/robot_1_doorway.xml, models/robot_1_compact.xml
-        (out_dir / f"{prefix}_open.xml").write_text(
-            generate_composed_scene_xml(r_name, "open", cfg.simulation.physics_timestep),
-            encoding="utf-8",
-        )
-        (out_dir / f"{prefix}_doorway.xml").write_text(
-            generate_composed_scene_xml(r_name, "doorway", cfg.simulation.physics_timestep),
-            encoding="utf-8",
-        )
+        if payload_mass > 0.0 or payload_offset is not None:
+            # Generate dedicated payload body and scenes without modifying unladen base
+            body_xml = generate_robot_body_xml(cfg.robot, payload_mass, payload_offset)
+            body_path = robots_dir / f"{r_name}_payload_body.xml"
+            body_path.write_text(body_xml, encoding="utf-8")
+            body_rel = f"robots/{r_name}_payload_body.xml"
 
-        # Full arena named after robot profile (e.g. robot_1_compact.xml)
-        (out_dir / f"{r_name}.xml").write_text(
-            generate_composed_scene_xml(r_name, "full", cfg.simulation.physics_timestep),
-            encoding="utf-8",
-        )
+            for a_type in ["open", "doorway", "full", "ramps"]:
+                (out_dir / f"{prefix}_{a_type}_payload.xml").write_text(
+                    generate_composed_scene_xml(f"{r_name}_payload", a_type, cfg.simulation.physics_timestep, body_filename=body_rel),
+                    encoding="utf-8",
+                )
+        else:
+            # Clean unladen base model (payload_mass = 0.0)
+            body_xml = generate_robot_body_xml(cfg.robot, 0.0, None)
+            body_path = robots_dir / f"{r_name}_body.xml"
+            body_path.write_text(body_xml, encoding="utf-8")
+            print(f"Generated robot body XML: {body_path}")
+
+            (out_dir / f"{prefix}_open.xml").write_text(
+                generate_composed_scene_xml(r_name, "open", cfg.simulation.physics_timestep),
+                encoding="utf-8",
+            )
+            (out_dir / f"{prefix}_doorway.xml").write_text(
+                generate_composed_scene_xml(r_name, "doorway", cfg.simulation.physics_timestep),
+                encoding="utf-8",
+            )
+            (out_dir / f"{prefix}_ramps.xml").write_text(
+                generate_composed_scene_xml(r_name, "ramps", cfg.simulation.physics_timestep),
+                encoding="utf-8",
+            )
+            (out_dir / f"{r_name}.xml").write_text(
+                generate_composed_scene_xml(r_name, "full", cfg.simulation.physics_timestep),
+                encoding="utf-8",
+            )
 
     print("All MJCF models generated successfully.")
 

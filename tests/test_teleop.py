@@ -10,32 +10,33 @@ from mecanum_sim.viewer_gui import FreeTeleopController
 
 
 def test_teleop_initial_state_and_mode_toggle():
-    """Verifies default DIRECT mode and edge-triggered 3-mode toggle: DIRECT -> CRUISE -> CONTINUOUS -> DIRECT."""
+    """Verifies default CONTINUOUS mode and edge-triggered 3-mode toggle: CONTINUOUS -> DIRECT -> CRUISE -> CONTINUOUS."""
     cfg = load_config(robot="1")
     teleop = FreeTeleopController(cfg.robot)
 
-    assert teleop.mode == "DIRECT"
+    assert teleop.mode == "CONTINUOUS"
     assert teleop.cmd_vx == 0.0
     assert teleop.cmd_vy == 0.0
     assert teleop.cmd_wz == 0.0
 
-    # 1. DIRECT -> CRUISE
+    # 1. CONTINUOUS -> DIRECT
+    teleop.handle_key_down("m")
+    assert teleop.mode == "DIRECT"
+
+    # 2. DIRECT -> CRUISE
     teleop.handle_key_down("m")
     assert teleop.mode == "CRUISE"
 
-    # 2. CRUISE -> CONTINUOUS
+    # 3. CRUISE -> CONTINUOUS
     teleop.handle_key_down("m")
     assert teleop.mode == "CONTINUOUS"
-
-    # 3. CONTINUOUS -> DIRECT
-    teleop.handle_key_down("m")
-    assert teleop.mode == "DIRECT"
 
 
 def test_direct_drive_acceleration_and_release_decay():
     """Verifies that in Direct mode holding keys accelerates, and releasing decays smoothly to zero."""
     cfg = load_config(robot="1")
     teleop = FreeTeleopController(cfg.robot)
+    teleop.mode = "DIRECT"
     dt = 0.05
 
     # Hold 'up' key for 1 second (20 steps)
@@ -63,7 +64,7 @@ def test_cruise_mode_latching():
     """Verifies that in Cruise mode, releasing keys maintains/latches the current setpoint."""
     cfg = load_config(robot="1")
     teleop = FreeTeleopController(cfg.robot)
-    teleop.toggle_mode()  # Switch to CRUISE
+    teleop.mode = "CRUISE"
     dt = 0.05
 
     teleop.handle_key_down("up")
@@ -141,9 +142,6 @@ def test_continuous_mode_hold_and_release():
     """Verifies CONTINUOUS mode press-and-hold behavior and release decay."""
     cfg = load_config(robot="1")
     teleop = FreeTeleopController(cfg.robot)
-    # Switch to CONTINUOUS mode
-    teleop.toggle_mode()  # CRUISE
-    teleop.toggle_mode()  # CONTINUOUS
     assert teleop.mode == "CONTINUOUS"
 
     dt = 0.05

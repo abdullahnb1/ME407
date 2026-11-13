@@ -94,7 +94,7 @@ def main() -> None:
     parser.add_argument(
         "--arena",
         default="auto",
-        choices=["auto", "open", "doorway", "full"],
+        choices=["auto", "open", "doorway", "full", "ramps"],
         help="Arena environment. Default: 'auto'.",
     )
     parser.add_argument(

@@ -16,7 +16,7 @@ class FreeTeleopController:
 
     def __init__(self, robot_config: RobotConfig):
         self.robot = robot_config
-        self.mode = "DIRECT"  # "DIRECT" or "CRUISE"
+        self.mode = "CONTINUOUS"  # Default: CONTINUOUS (or "DIRECT", "CRUISE")
 
         lim = self.robot.limits
         self.max_vx = float(lim.max_vx)
@@ -46,8 +46,8 @@ class FreeTeleopController:
         self._key_release_times: Dict[str, float] = {}
 
     def toggle_mode(self) -> str:
-        """Toggles between DIRECT, CRUISE, and CONTINUOUS driving modes."""
-        modes = ["DIRECT", "CRUISE", "CONTINUOUS"]
+        """Toggles between CONTINUOUS, DIRECT, and CRUISE driving modes."""
+        modes = ["CONTINUOUS", "DIRECT", "CRUISE"]
         current_idx = modes.index(self.mode) if self.mode in modes else 0
         self.mode = modes[(current_idx + 1) % len(modes)]
         return self.mode

@@ -23,15 +23,18 @@ def ensure_models_generated():
     "robot_1_compact.xml",
     "robot_1_doorway.xml",
     "robot_1_open.xml",
+    "robot_1_ramps.xml",
     "robot_2_heavy.xml",
     "robot_2_doorway.xml",
     "robot_2_open.xml",
+    "robot_2_ramps.xml",
     "robot_3_custom.xml",
     "robot_3_doorway.xml",
     "robot_3_open.xml",
+    "robot_3_ramps.xml",
 ])
 def test_all_mjcf_scenes_compile_cleanly(scene_filename: str):
-    """Verifies that all 9 composed scene XML files compile with zero errors."""
+    """Verifies that all 12 composed scene XML files compile with zero errors."""
     scene_path = Path("models") / scene_filename
     assert scene_path.exists(), f"Missing expected scene: {scene_path}"
     model = mujoco.MjModel.from_xml_path(str(scene_path))
@@ -173,4 +176,34 @@ def test_composite_inertia_recalculation():
     assert com1[0] > com0[0]
     # Inertia moments should all increase
     assert np.all(i1 > i0)
+
+
+def test_payload_isolation_keeps_base_unladen(tmp_path: Path):
+    """Verifies that running with payload does NOT modify base unladen robot models on disk."""
+    from mecanum_sim.simulation import MecanumSimulation
+
+    # 1. Run with a 25.0 kg payload
+    sim_payload = MecanumSimulation(robot="1", arena="open", mode="free", payload_mass=25.0, duration=0.05, no_csv=True)
+    assert sim_payload.model.body("payload_block") is not None
+
+    # Base unladen body file on disk must NOT contain payload_block
+    base_body_text = Path("models/robots/robot_1_compact_body.xml").read_text(encoding="utf-8")
+    assert "payload_block" not in base_body_text
+
+    # 2. Run in free mode with payload_mass=0.0: must have NO payload_block
+    sim_free = MecanumSimulation(robot="1", arena="open", mode="free", payload_mass=0.0, duration=0.05, no_csv=True)
+    with pytest.raises(KeyError):
+        sim_free.model.body("payload_block")
+
+
+def test_ramps_arena_simulation():
+    """Verifies that the ramps arena loads, spawns the robot at the ramp approach, and simulates cleanly."""
+    from mecanum_sim.simulation import MecanumSimulation
+
+    sim = MecanumSimulation(robot="1", arena="ramps", mode="free", duration=0.10, no_csv=True)
+    assert np.isclose(sim.data.qpos[0], -3.2, atol=0.01)
+    res = sim.run()
+    assert res["status"] == "completed"
+    assert not res["has_nan"]
+
 
