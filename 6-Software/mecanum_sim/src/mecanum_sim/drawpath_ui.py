@@ -101,6 +101,56 @@ class WaypointPlannerCore:
         ]
         self.spline = None
 
+    def set_start_pose(self, x: float, y: float, theta: float = 0.0) -> Dict[str, float]:
+        """Sets or updates the starting pose (waypoints[0])."""
+        wp = {"x": round(float(x), 4), "y": round(float(y), 4), "theta": round(float(theta), 4)}
+        if not self.waypoints:
+            self.waypoints = [wp]
+        else:
+            self.waypoints[0] = wp
+        self.spline = None
+        return wp
+
+    def set_goal_pose(self, x: float, y: float, theta: float = 0.0) -> Dict[str, float]:
+        """Sets or updates the target goal pose (waypoints[-1])."""
+        wp = {"x": round(float(x), 4), "y": round(float(y), 4), "theta": round(float(theta), 4)}
+        if not self.waypoints:
+            self.waypoints = [{"x": -1.8, "y": 0.0, "theta": 0.0}, wp]
+        elif len(self.waypoints) == 1:
+            self.waypoints.append(wp)
+        else:
+            self.waypoints = [self.waypoints[0], wp]
+        self.spline = None
+        return wp
+
+    def plan_astar_path(self) -> List[Dict[str, float]]:
+        """Plans a collision-free A* + B-spline path between waypoints[0] (Start) and waypoints[-1] (Goal)."""
+        if len(self.waypoints) < 2:
+            raise ValueError("Both Start and Goal waypoints are required to plan an A* path.")
+
+        from mecanum_sim.path_planner import AStarPathPlanner, OccupancyGrid2D
+        from mecanum_sim.simulation import MecanumSimulation
+
+        resolved_arena = self.arena if self.arena != "auto" else "full"
+        temp_sim = MecanumSimulation(
+            robot=self.robot.name,
+            arena=resolved_arena,
+            mode="free",
+            no_csv=True,
+        )
+        occ = OccupancyGrid2D.from_mujoco_model(temp_sim.model, temp_sim.cfg.arena, resolution=0.05)
+        planner = AStarPathPlanner(occ, self.robot, safety_margin=0.10)
+
+        wp0 = self.waypoints[0]
+        wp_goal = self.waypoints[-1]
+        start_pose = (float(wp0["x"]), float(wp0["y"]), float(wp0.get("theta", 0.0)))
+        goal_pose = (float(wp_goal["x"]), float(wp_goal["y"]), float(wp_goal.get("theta", 0.0)))
+
+        res = planner.plan(start_pose, goal_pose, heading_mode="holonomic")
+        self.waypoints = res.waypoints
+        self.generate_spline()
+        return self.waypoints
+
     def load_preset(self, preset_name: str) -> List[Dict[str, float]]:
         """Loads canonical preset waypoints."""
         self.waypoints = get_preset_waypoints(preset_name)
@@ -153,7 +203,11 @@ class DrawPathApp:
         arena: str = "auto",
         payload_mass: float = 0.0,
         on_execute_callback: Optional[Any] = None,
+        nav_mode: bool = False,
+        initial_start: Optional[List[float]] = None,
+        initial_goal: Optional[List[float]] = None,
     ):
+        self.nav_mode = bool(nav_mode)
         self.core = WaypointPlannerCore(
             robot=robot,
             nominal_speed=speed,
@@ -163,11 +217,27 @@ class DrawPathApp:
         self.on_execute = on_execute_callback
         self.execution_requested = False
         self.execution_params: Dict[str, Any] = {}
+        self._awaiting_start_after_reset = False
 
         if waypoints_file:
             self.core.load_from_json(waypoints_file)
         elif preset:
             self.core.load_preset(preset)
+        elif self.nav_mode or initial_start is not None or initial_goal is not None:
+            sx = float(initial_start[0]) if initial_start and len(initial_start) >= 2 else -1.8
+            sy = float(initial_start[1]) if initial_start and len(initial_start) >= 2 else 0.0
+            syaw = float(initial_start[2]) if initial_start and len(initial_start) >= 3 else 0.0
+            resolved_a = arena.lower() if arena.lower() != "auto" else "full"
+            default_gx, default_gy = (1.8, 0.0) if resolved_a == "doorway" else (2.0, 1.2)
+            gx = float(initial_goal[0]) if initial_goal and len(initial_goal) >= 2 else default_gx
+            gy = float(initial_goal[1]) if initial_goal and len(initial_goal) >= 2 else default_gy
+            gyaw = float(initial_goal[2]) if initial_goal and len(initial_goal) >= 3 else 0.0
+            self.core.set_start_pose(sx, sy, syaw)
+            self.core.set_goal_pose(gx, gy, gyaw)
+            try:
+                self.core.plan_astar_path()
+            except Exception:
+                pass
 
         self._init_gui()
 
@@ -277,21 +347,41 @@ class DrawPathApp:
                 variable=self.payload_var,
                 command=self._on_payload_changed,
             )
-            payload_scale.pack(fill=tk.X, pady=(0, 10))
+            payload_scale.pack(fill=tk.X, pady=(0, 8))
+
+            # 6. Canvas Click Action Selector (for Start / Goal / Waypoint selection)
+            ttk.Label(ctrl_frame, text="Left-Click Mode:").pack(anchor=tk.W, pady=(0, 2))
+            default_click_mode = "Set Goal + Auto A*" if self.nav_mode else "Add Waypoint"
+            self.click_mode_var = tk.StringVar(value=default_click_mode)
+            click_cb = ttk.Combobox(
+                ctrl_frame,
+                textvariable=self.click_mode_var,
+                values=["Set Goal + Auto A*", "Set Start Pose", "Add Waypoint"],
+                state="readonly",
+            )
+            click_cb.pack(fill=tk.X, pady=(0, 8))
 
             # Buttons
-            ttk.Button(ctrl_frame, text="Generate Spline", command=self._generate_spline_btn).pack(fill=tk.X, pady=4)
-            ttk.Button(ctrl_frame, text="Save JSON", command=self._save_json_btn).pack(fill=tk.X, pady=4)
-            ttk.Button(ctrl_frame, text="Load JSON", command=self._load_json_btn).pack(fill=tk.X, pady=4)
-            ttk.Button(ctrl_frame, text="Reset Canvas", command=self._reset_btn).pack(fill=tk.X, pady=4)
+            ttk.Button(ctrl_frame, text="Plan A* (Start -> Goal)", command=self._plan_astar_btn).pack(fill=tk.X, pady=3)
+            ttk.Button(ctrl_frame, text="Generate Spline", command=self._generate_spline_btn).pack(fill=tk.X, pady=3)
+            ttk.Button(ctrl_frame, text="Save JSON", command=self._save_json_btn).pack(fill=tk.X, pady=3)
+            ttk.Button(ctrl_frame, text="Load JSON", command=self._load_json_btn).pack(fill=tk.X, pady=3)
+            ttk.Button(ctrl_frame, text="Reset Canvas", command=self._reset_btn).pack(fill=tk.X, pady=3)
 
-            ttk.Separator(ctrl_frame, orient=tk.HORIZONTAL).pack(fill=tk.X, pady=12)
+            ttk.Separator(ctrl_frame, orient=tk.HORIZONTAL).pack(fill=tk.X, pady=8)
+
+            exec_nav_btn = ttk.Button(ctrl_frame, text="EXECUTE NAV (A* + MCL)", command=self._execute_nav_btn)
+            exec_nav_btn.pack(fill=tk.X, pady=4)
 
             exec_btn = ttk.Button(ctrl_frame, text="EXECUTE PATH", command=self._execute_btn)
-            exec_btn.pack(fill=tk.X, pady=6)
+            exec_btn.pack(fill=tk.X, pady=4)
 
-            self.status_lbl = ttk.Label(ctrl_frame, text="LClick: Add Point | RClick: Delete Point", wraplength=150)
-            self.status_lbl.pack(fill=tk.X, pady=(15, 0))
+            self.status_lbl = ttk.Label(
+                ctrl_frame,
+                text="LClick: Set Goal/WP | Shift+LClick: Set Start | RClick: Undo",
+                wraplength=165,
+            )
+            self.status_lbl.pack(fill=tk.X, pady=(8, 0))
 
             self.root.protocol("WM_DELETE_WINDOW", self._close_window)
 
@@ -376,11 +466,16 @@ class DrawPathApp:
         # 4. Origin Marker
         self.ax.plot(0, 0, "go", markersize=8, label="Origin (0,0)")
 
-        # 5. Draw Waypoints
+        # 5. Draw Waypoints, Start, and Goal
         if self.core.waypoints:
             xs = [wp["x"] for wp in self.core.waypoints]
             ys = [wp["y"] for wp in self.core.waypoints]
-            self.ax.plot(xs, ys, "b--o", markersize=6, label="Waypoints")
+            self.ax.plot(xs, ys, "b--o", markersize=5, label="Waypoints")
+
+            # Highlight Start (green star) and Goal (magenta star)
+            self.ax.plot(xs[0], ys[0], marker="*", color="lime", markeredgecolor="black", markersize=14, zorder=6, label="Start")
+            if len(xs) >= 2:
+                self.ax.plot(xs[-1], ys[-1], marker="*", color="magenta", markeredgecolor="black", markersize=14, zorder=6, label="Goal")
 
             # Draw Robot Footprint at initial waypoint
             poly = self.core.get_robot_footprint_polygon(xs[0], ys[0], self.core.waypoints[0].get("theta", 0.0))
@@ -399,17 +494,58 @@ class DrawPathApp:
         self.canvas.draw()
 
     def _on_canvas_click(self, event: Any) -> None:
-        if event.inaxes != self.ax:
+        if event.inaxes != self.ax or event.xdata is None or event.ydata is None:
             return
-        if event.button == 1:  # Left Click: Add WP
-            self.core.add_waypoint(event.xdata, event.ydata)
-            self.status_lbl.config(text=f"Added WP: ({event.xdata:.2f}, {event.ydata:.2f})")
+        x_click = float(event.xdata)
+        y_click = float(event.ydata)
+        key = str(getattr(event, "key", "") or "").lower()
+        click_mode = self.click_mode_var.get() if hasattr(self, "click_mode_var") else "Add Waypoint"
+
+        # Shift+Left-Click, Middle-Click, or "Set Start Pose" mode sets the Start position
+        if event.button == 2 or (event.button == 1 and ("shift" in key or click_mode == "Set Start Pose" or self._awaiting_start_after_reset)):
+            goal_backup = dict(self.core.waypoints[-1]) if len(self.core.waypoints) >= 2 else None
+            self.core.set_start_pose(x_click, y_click, 0.0)
+            if self._awaiting_start_after_reset:
+                self._awaiting_start_after_reset = False
+                self.status_lbl.config(text=f"Start set: ({x_click:.2f}, {y_click:.2f}). Now click Goal.")
+            else:
+                if goal_backup is not None and click_mode == "Set Goal + Auto A*":
+                    self.core.set_goal_pose(goal_backup["x"], goal_backup["y"], goal_backup.get("theta", 0.0))
+                    try:
+                        self.core.plan_astar_path()
+                    except Exception:
+                        pass
+                self.status_lbl.config(text=f"Start set: ({x_click:.2f}, {y_click:.2f})")
+            self._draw_canvas()
+        elif event.button == 1:
+            if click_mode == "Set Goal + Auto A*":
+                self.core.set_goal_pose(x_click, y_click, 0.0)
+                try:
+                    self.core.plan_astar_path()
+                    self.status_lbl.config(
+                        text=f"Goal: ({x_click:.2f}, {y_click:.2f}) | A* Planned ({len(self.core.waypoints)} WPs)"
+                    )
+                except Exception as e:
+                    self.status_lbl.config(text=f"Goal set ({x_click:.2f}, {y_click:.2f}): {e}")
+            else:
+                self.core.add_waypoint(x_click, y_click)
+                self.status_lbl.config(text=f"Added WP: ({x_click:.2f}, {y_click:.2f})")
             self._draw_canvas()
         elif event.button == 3:  # Right Click: Remove WP
             rem = self.core.remove_last_waypoint()
             if rem:
                 self.status_lbl.config(text=f"Removed WP: ({rem['x']:.2f}, {rem['y']:.2f})")
             self._draw_canvas()
+
+    def _plan_astar_btn(self) -> None:
+        try:
+            self.core.plan_astar_path()
+            self.status_lbl.config(
+                text=f"A* Path Planned! ({len(self.core.waypoints)} WPs, {self.core.spline.total_duration:.1f}s)"
+            )
+            self._draw_canvas()
+        except Exception as e:
+            self.messagebox.showerror("A* Planner Error", str(e))
 
     def _on_arena_changed(self, event: Any) -> None:
         self.core.set_arena(self.arena_var.get())
@@ -460,7 +596,10 @@ class DrawPathApp:
             self._draw_canvas()
 
     def _reset_btn(self) -> None:
-        self.core.clear_waypoints()
+        default_start = (-1.8, 0.0, 0.0) if self.nav_mode else (0.0, 0.0, 0.0)
+        self.core.clear_waypoints(start_pos=default_start)
+        self._awaiting_start_after_reset = True
+        self.status_lbl.config(text="Canvas reset: 1st LClick sets Start, 2nd LClick sets Goal/WP.")
         self._draw_canvas()
 
     def _close_window(self) -> None:
@@ -472,6 +611,35 @@ class DrawPathApp:
         except Exception:
             pass
 
+    def _execute_nav_btn(self) -> None:
+        try:
+            if len(self.core.waypoints) < 2:
+                self.messagebox.showwarning(
+                    "Navigation Warning",
+                    "Both Start and Goal are required.\nClick on the canvas to set Start and Goal.",
+                )
+                return
+            wp0 = self.core.waypoints[0]
+            wp_end = self.core.waypoints[-1]
+            start_pose = [float(wp0["x"]), float(wp0["y"]), float(wp0.get("theta", 0.0))]
+            goal_pose = [float(wp_end["x"]), float(wp_end["y"]), float(wp_end.get("theta", 0.0))]
+            self.execution_params = {
+                "exec_mode": "nav",
+                "robot": self.robot_var.get(),
+                "arena": self.arena_var.get(),
+                "start": start_pose,
+                "goal": goal_pose,
+                "waypoints": [dict(wp) for wp in self.core.waypoints],
+                "speed": float(self.core.nominal_speed),
+                "payload_mass": float(self.core.payload_mass),
+            }
+            self.execution_requested = True
+            if self.on_execute:
+                self.on_execute(self.core.waypoints, self.core.nominal_speed)
+            self._close_window()
+        except Exception as e:
+            self.messagebox.showerror("Navigation Execution Error", str(e))
+
     def _execute_btn(self) -> None:
         try:
             if len(self.core.waypoints) < 2:
@@ -482,9 +650,14 @@ class DrawPathApp:
                 return
             if self.core.spline is None:
                 self.core.generate_spline()
+            wp0 = self.core.waypoints[0]
+            wp_end = self.core.waypoints[-1]
             self.execution_params = {
+                "exec_mode": "path",
                 "robot": self.robot_var.get(),
                 "arena": self.arena_var.get(),
+                "start": [float(wp0["x"]), float(wp0["y"]), float(wp0.get("theta", 0.0))],
+                "goal": [float(wp_end["x"]), float(wp_end["y"]), float(wp_end.get("theta", 0.0))],
                 "waypoints": [dict(wp) for wp in self.core.waypoints],
                 "speed": float(self.core.nominal_speed),
                 "payload_mass": float(self.core.payload_mass),
@@ -510,6 +683,9 @@ def run_draw_mode(
     payload_mass: float = 0.0,
     non_interactive: bool = False,
     output_dir: str = "results",
+    nav_mode: bool = False,
+    start: Optional[List[float]] = None,
+    goal: Optional[List[float]] = None,
     **sim_kwargs: Any,
 ) -> Dict[str, Any]:
     """Runs draw mode interactively or executes headlessly when non_interactive=True."""
@@ -525,21 +701,39 @@ def run_draw_mode(
         core.load_from_json(waypoints_file)
     elif preset:
         core.load_preset(preset)
+    elif start is not None or goal is not None or nav_mode:
+        sx = float(start[0]) if start and len(start) >= 2 else -1.8
+        sy = float(start[1]) if start and len(start) >= 2 else 0.0
+        syaw = float(start[2]) if start and len(start) >= 3 else 0.0
+        resolved_a = arena.lower() if arena.lower() != "auto" else "full"
+        default_gx, default_gy = (1.8, 0.0) if resolved_a == "doorway" else (2.0, 1.2)
+        gx = float(goal[0]) if goal and len(goal) >= 2 else default_gx
+        gy = float(goal[1]) if goal and len(goal) >= 2 else default_gy
+        gyaw = float(goal[2]) if goal and len(goal) >= 3 else 0.0
+        core.set_start_pose(sx, sy, syaw)
+        core.set_goal_pose(gx, gy, gyaw)
+        if nav_mode:
+            core.plan_astar_path()
     elif non_interactive:
         # Default doorway preset if none specified in non-interactive mode
         core.load_preset("doorway_and_threshold")
 
-    if len(core.waypoints) >= 2:
+    if len(core.waypoints) >= 2 and core.spline is None:
         core.generate_spline()
 
     if non_interactive:
-        print(f"[Draw Mode] Running non-interactively with {len(core.waypoints)} waypoints...")
+        target_mode = "nav" if nav_mode else "path"
+        wp0 = core.waypoints[0]
+        wp_end = core.waypoints[-1]
+        print(f"[Draw Mode] Running non-interactively ({target_mode}) with {len(core.waypoints)} waypoints...")
         sim = MecanumSimulation(
             robot=robot,
             arena=arena,
-            mode="path",
-            preset=preset if preset else None,
+            mode=target_mode,
+            preset=preset if (preset and not nav_mode) else None,
             waypoints=core.waypoints if preset is None else None,
+            start=[wp0["x"], wp0["y"], wp0.get("theta", 0.0)] if nav_mode else start,
+            goal=[wp_end["x"], wp_end["y"], wp_end.get("theta", 0.0)] if nav_mode else goal,
             speed=speed,
             payload_mass=payload_mass,
             output_dir=output_dir,
@@ -556,21 +750,27 @@ def run_draw_mode(
         speed=speed,
         arena=arena,
         payload_mass=payload_mass,
+        nav_mode=nav_mode,
+        initial_start=start,
+        initial_goal=goal,
     )
     app.start()
 
     if app.execution_requested:
         p = app.execution_params
+        target_mode = p.get("exec_mode", "nav" if nav_mode else "path")
         print(
-            f"[Draw Mode] Executing path with {len(p['waypoints'])} waypoints in arena '{p['arena']}' "
-            f"(robot: {p['robot']}, payload: {p['payload_mass']} kg, speed: {p['speed']:.2f} m/s)..."
+            f"[Draw Mode] Executing {target_mode.upper()} with {len(p['waypoints'])} waypoints in arena '{p['arena']}' "
+            f"(robot: {p['robot']}, start: {p.get('start')}, goal: {p.get('goal')}, speed: {p['speed']:.2f} m/s)..."
         )
         sim = MecanumSimulation(
             robot=p["robot"],
             arena=p["arena"],
-            mode="path",
+            mode=target_mode,
             preset=None,
             waypoints=p["waypoints"],
+            start=p.get("start"),
+            goal=p.get("goal"),
             speed=p["speed"],
             payload_mass=p["payload_mass"],
             output_dir=output_dir,

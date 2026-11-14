@@ -70,6 +70,7 @@ class MecanumSimulation:
         output_dir: str = "results",
         no_csv: bool = False,
         non_interactive: bool = False,
+        start: Optional[List[float]] = None,
         goal: Optional[List[float]] = None,
         blind_start: bool = False,
         sensor_range: float = 3.0,
@@ -92,6 +93,7 @@ class MecanumSimulation:
         self.output_dir = Path(output_dir)
         self.no_csv = no_csv
         self.non_interactive = non_interactive
+        self.user_start = start
         self.user_goal = goal
         self.blind_start = bool(blind_start)
         self.sensor_range = float(sensor_range)
@@ -100,6 +102,7 @@ class MecanumSimulation:
 
         # 1. Resolve arena variant
         chosen_arena = self._resolve_arena(arena, self.mode, self.preset)
+        self.arena_name = chosen_arena
 
         # 2. Load configuration
         self.cfg = load_config(
@@ -252,6 +255,25 @@ class MecanumSimulation:
 
     def _setup_navigation(self) -> None:
         """Initializes OccupancyGrid2D, AStarPathPlanner, RangeSensorArray, and MonteCarloLocalizer for nav mode."""
+        # Apply custom start pose if provided via `start` or `waypoints[0]`
+        if self.user_start is not None and len(self.user_start) >= 2:
+            sx = float(self.user_start[0])
+            sy = float(self.user_start[1])
+            syaw = float(self.user_start[2]) if len(self.user_start) >= 3 else 0.0
+            self.data.qpos[0] = sx
+            self.data.qpos[1] = sy
+            self.data.qpos[3:7] = [math.cos(0.5 * syaw), 0.0, 0.0, math.sin(0.5 * syaw)]
+            self.data.qvel[:] = 0.0
+        elif self.waypoints is not None and len(self.waypoints) >= 1:
+            wp0 = self.waypoints[0]
+            sx = float(wp0["x"])
+            sy = float(wp0["y"])
+            syaw = float(wp0.get("theta", 0.0))
+            self.data.qpos[0] = sx
+            self.data.qpos[1] = sy
+            self.data.qpos[3:7] = [math.cos(0.5 * syaw), 0.0, 0.0, math.sin(0.5 * syaw)]
+            self.data.qvel[:] = 0.0
+
         # Settle robot on floor so initial pose and raycasts are at equilibrium height
         for _ in range(50):
             mujoco.mj_step(self.model, self.data)
@@ -274,14 +296,18 @@ class MecanumSimulation:
         )
 
         # Resolve goal pose (x, y, yaw)
+        arena_key = getattr(self.cfg.arena, "name", self.arena_name)
         if self.user_goal is not None and len(self.user_goal) >= 2:
             gx = float(self.user_goal[0])
             gy = float(self.user_goal[1])
             gyaw = float(self.user_goal[2]) if len(self.user_goal) >= 3 else 0.0
             self.nav_goal = (gx, gy, gyaw)
-        elif self.cfg.arena.name == "doorway":
+        elif self.waypoints is not None and len(self.waypoints) >= 2:
+            wp_end = self.waypoints[-1]
+            self.nav_goal = (float(wp_end["x"]), float(wp_end["y"]), float(wp_end.get("theta", 0.0)))
+        elif arena_key == "doorway":
             self.nav_goal = (1.8, 0.0, 0.0)
-        elif self.cfg.arena.name == "full":
+        elif arena_key == "full":
             self.nav_goal = (2.0, 1.2, 0.0)
         else:
             self.nav_goal = (1.8, 1.2, 0.0)

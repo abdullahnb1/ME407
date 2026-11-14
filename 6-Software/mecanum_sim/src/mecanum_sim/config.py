@@ -233,6 +233,7 @@ class SimulationConfig:
 
 @dataclass
 class ArenaConfig:
+    name: str = "auto"
     size_x: float = 8.0
     size_y: float = 8.0
     wall_height: float = 0.50
@@ -324,7 +325,9 @@ def load_config(
         raw_default = {}
 
     sim_cfg = SimulationConfig(**raw_default.get("simulation", {}))
-    arena_cfg = ArenaConfig(**raw_default.get("arena", {}))
+    arena_dict = dict(raw_default.get("arena", {}))
+    arena_dict["name"] = arena or raw_default.get("default_arena", "auto")
+    arena_cfg = ArenaConfig(**arena_dict)
     rend_cfg = RenderingConfig(**raw_default.get("rendering", {}))
 
     if floor_friction is not None:

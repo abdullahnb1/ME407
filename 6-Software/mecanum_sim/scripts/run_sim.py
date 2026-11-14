@@ -32,7 +32,7 @@ def run_single_robot(args: argparse.Namespace, robot_key: str) -> Optional[Path]
     if args.export_mcu_header:
         generate_c_header(robot_key, out_dir)
 
-    if args.mode == "draw":
+    if args.mode == "draw" or (args.mode == "nav" and args.select_poses):
         res = run_draw_mode(
             robot=robot_key,
             preset=args.preset,
@@ -49,6 +49,12 @@ def run_single_robot(args: argparse.Namespace, robot_key: str) -> Optional[Path]
             no_csv=args.no_csv,
             non_interactive=args.non_interactive,
             output_dir=str(out_dir),
+            nav_mode=(args.mode == "nav"),
+            start=args.start,
+            goal=args.goal,
+            blind_start=args.blind_start,
+            sensor_range=args.sensor_range,
+            use_gt_pose=args.use_gt_pose,
         )
         csv_path = Path(res["csv_path"]) if res.get("csv_path") else None
     else:
@@ -70,6 +76,7 @@ def run_single_robot(args: argparse.Namespace, robot_key: str) -> Optional[Path]
             output_dir=str(out_dir),
             no_csv=args.no_csv,
             non_interactive=args.non_interactive,
+            start=args.start,
             goal=args.goal,
             blind_start=args.blind_start,
             sensor_range=args.sensor_range,
@@ -135,11 +142,23 @@ def main() -> None:
     parser.add_argument("--no-csv", action="store_true", help="Suppress telemetry CSV export.")
     parser.add_argument("--non-interactive", action="store_true", help="Run draw mode headlessly.")
     parser.add_argument(
+        "--start",
+        type=float,
+        nargs="+",
+        default=None,
+        help="Starting pose [x y] or [x y yaw] in meters/radians for nav mode.",
+    )
+    parser.add_argument(
         "--goal",
         type=float,
         nargs="+",
         default=None,
         help="Target goal pose [x y] or [x y yaw] in meters/radians for nav mode.",
+    )
+    parser.add_argument(
+        "--select-poses",
+        action="store_true",
+        help="Open interactive 2D Draw UI to select Start and Goal before running nav mode.",
     )
     parser.add_argument(
         "--blind-start",

@@ -198,9 +198,9 @@ class AStarPathPlanner:
         self,
         occupancy_grid: OccupancyGrid2D,
         robot_config: RobotConfig,
-        safety_margin: float = 0.03,
-        soft_cost_weight: float = 3.0,
-        soft_cost_decay: float = 6.0,
+        safety_margin: float = 0.10,
+        soft_cost_weight: float = 5.0,
+        soft_cost_decay: float = 5.0,
     ):
         self.occ = occupancy_grid
         self.robot = robot_config
@@ -208,12 +208,12 @@ class AStarPathPlanner:
         self.soft_cost_weight = float(soft_cost_weight)
         self.soft_cost_decay = float(soft_cost_decay)
 
-        # Lateral half-width determines passability through narrow 800mm doorways
+        # Inflation radius matches working/2_path_finding.py: max(width, length)/2 + safety_margin (0.10m)
         self.half_length = float(self.robot.chassis.length) / 2.0
         self.half_width = max(float(self.robot.chassis.width), float(self.robot.wheels.total_width)) / 2.0
         self.inscribed_radius = self.half_width
         self.circumradius = math.hypot(self.half_length, self.half_width)
-        self.inflation_radius = self.inscribed_radius + self.safety_margin
+        self.inflation_radius = max(self.half_width, self.half_length) + self.safety_margin
 
         # Vectorized Euclidean Distance Transform (in meters) and costmap
         self.distance_map_m, self.costmap = self._build_costmap()

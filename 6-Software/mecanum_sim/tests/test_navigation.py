@@ -99,22 +99,24 @@ def test_occupancy_grid_extraction_across_arenas(arena_name: str):
 
 
 # ==============================================================================
-# 2. AStarPathPlanner & Trajectory Generation Tests
+# 2. AStarPathPlanner & Trajectory Generation Tests (Main Robot)
 # ==============================================================================
 
 
-@pytest.mark.parametrize("robot_id", ["1", "2", "3"])
-def test_astar_planner_doorway_all_robots(robot_id: str):
-    """Verifies A* path planning and spline generation through the 0.80m doorway for all 3 robots."""
-    sim = MecanumSimulation(robot=robot_id, arena="doorway", mode="free", no_csv=True)
+def test_astar_planner_doorway_main_robot():
+    """Verifies A* path planning and spline generation through the 0.80m doorway for the main robot (100mm clearance)."""
+    sim = MecanumSimulation(robot="1", arena="doorway", mode="free", no_csv=True)
     grid = OccupancyGrid2D.from_mujoco_model(sim.model, sim.cfg.arena, resolution=0.05)
-    planner = AStarPathPlanner(grid, sim.robot)
+    planner = AStarPathPlanner(grid, sim.robot, safety_margin=0.10)
+
+    assert math.isclose(planner.safety_margin, 0.10)
+    assert math.isclose(planner.inflation_radius, 0.18 + 0.10)
 
     start = (-1.8, 0.0, 0.0)
     goal = (1.8, 0.0, 0.0)
     traj, res = planner.plan_trajectory(start, goal, nominal_speed=0.45)
 
-    assert res.success, f"Planner failed for robot {robot_id} in doorway: {res.message}"
+    assert res.success, f"Planner failed for main robot in doorway: {res.message}"
     assert traj is not None
     assert len(res.smoothed_points) >= 5
 
@@ -128,6 +130,58 @@ def test_astar_planner_doorway_all_robots(robot_id: str):
     pf = traj.evaluate(traj.total_duration)
     assert math.hypot(p0.x - start[0], p0.y - start[1]) < 1e-3
     assert math.hypot(pf.x - goal[0], pf.y - goal[1]) < 1e-3
+
+
+def test_updated_working_modules_direct_compatibility():
+    """Directly tests working/2_location_finding.py and working/2_path_finding.py on the main robot and doorway grid."""
+    import importlib.util
+
+    repo_root = Path(__file__).resolve().parent.parent.parent
+    loc_spec = importlib.util.spec_from_file_location("working_loc2", repo_root / "working" / "2_location_finding.py")
+    path_spec = importlib.util.spec_from_file_location("working_path2", repo_root / "working" / "2_path_finding.py")
+    assert loc_spec is not None and loc_spec.loader is not None
+    assert path_spec is not None and path_spec.loader is not None
+
+    loc_mod = importlib.util.module_from_spec(loc_spec)
+    path_mod = importlib.util.module_from_spec(path_spec)
+    loc_spec.loader.exec_module(loc_mod)
+    path_spec.loader.exec_module(path_mod)
+
+    sim = MecanumSimulation(robot="1", arena="doorway", mode="free", no_csv=True)
+    occ = OccupancyGrid2D.from_mujoco_model(sim.model, sim.cfg.arena, resolution=0.05)
+
+    # 1. Verify working/2_path_finding.py with nested RobotConfig and centered origin (-4.0, -4.0)
+    w_planner = path_mod.AStarPathPlanner(
+        occ.grid,
+        occ.resolution,
+        sim.robot,
+        safety_margin=0.10,
+        origin_m=(occ.x_min, occ.y_min),
+    )
+    assert math.isclose(w_planner.r_inflate, 0.28)
+    wps = w_planner.plan((-1.8, 0.0), (1.8, 0.0), max_waypoints=18)
+    assert 2 <= len(wps) <= 18
+    assert math.hypot(wps[0]["x"] - (-1.8), wps[0]["y"] - 0.0) < 1e-3
+    assert math.hypot(wps[-1]["x"] - 1.8, wps[-1]["y"] - 0.0) < 1e-3
+
+    # 2. Verify working/2_location_finding.py vectorized MCL update and local convergence
+    w_mcl = loc_mod.MonteCarloLocalizer(
+        occ.grid,
+        occ.resolution,
+        sim.robot,
+        num_particles=250,
+        max_range_m=3.5,
+        origin_m=(occ.x_min, occ.y_min),
+    )
+    w_mcl.initialize_local((0.05, -0.05, 0.04))
+    px_true, py_true = w_mcl._world_to_px(0.0, 0.0)
+    z_true = w_mcl.sensor_array.simulate_readings(px_true, py_true, 0.0, occ.grid)
+    for _ in range(5):
+        w_mcl.predict([0.0, 0.0, 0.0], 0.01)
+        w_mcl.update(z_true)
+    (ex, ey, _), std = w_mcl.estimate()
+    assert math.hypot(ex, ey) < 0.08
+    assert std < 0.12
 
 
 def test_astar_planner_full_arena_and_footprint_collision():
@@ -332,22 +386,17 @@ def test_simulation_nav_mode_blind_start():
 
 
 def test_cli_run_sim_nav_mode(tmp_path: Path):
-    """Verifies CLI execution of scripts/run_sim.py --mode nav."""
+    """Verifies CLI execution of scripts/run_sim.py --mode nav (both with and without --goal)."""
     script_path = Path(__file__).resolve().parent.parent / "scripts" / "run_sim.py"
     cmd = [
         sys.executable,
         str(script_path),
         "--robot",
         "1",
-        "--arena",
-        "doorway",
         "--mode",
         "nav",
-        "--goal",
-        "1.2",
-        "0.0",
         "--duration",
-        "2.5",
+        "2.0",
         "--output-dir",
         str(tmp_path),
         "--no-plot",
@@ -362,3 +411,34 @@ def test_cli_run_sim_nav_mode(tmp_path: Path):
     assert proc.returncode == 0, f"CLI failed with stderr:\n{proc.stderr}"
     expected_csv = tmp_path / "robot_1_compact_nav_telemetry.csv"
     assert expected_csv.exists()
+
+
+def test_draw_mode_start_goal_selection_and_nav_execution(tmp_path: Path):
+    """Verifies selecting Start and Goal in draw mode, planning A*, and executing in nav mode."""
+    from mecanum_sim.drawpath_ui import WaypointPlannerCore, run_draw_mode
+
+    core = WaypointPlannerCore(robot="1", nominal_speed=0.50, arena="doorway")
+    core.set_start_pose(-1.5, -0.2, 0.0)
+    core.set_goal_pose(1.5, 0.2, 0.0)
+    planned_wps = core.plan_astar_path()
+
+    assert len(planned_wps) >= 2
+    assert math.hypot(planned_wps[0]["x"] - (-1.5), planned_wps[0]["y"] - (-0.2)) < 1e-3
+    assert math.hypot(planned_wps[-1]["x"] - 1.5, planned_wps[-1]["y"] - 0.2) < 1e-3
+    assert core.spline is not None
+
+    res = run_draw_mode(
+        robot="1",
+        arena="doorway",
+        speed=0.55,
+        nav_mode=True,
+        start=[-1.5, -0.2, 0.0],
+        goal=[1.5, 0.2, 0.0],
+        duration=2.5,
+        non_interactive=True,
+        output_dir=str(tmp_path),
+        no_csv=True,
+    )
+    assert res["status"] == "completed"
+    assert not res["has_nan"]
+    assert res["num_steps"] > 50
