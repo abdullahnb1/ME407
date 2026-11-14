@@ -1,6 +1,6 @@
-# `mecanum_sim`: Model-Agnostic 4-Wheel Mecanum AMR Simulation Platform
+# `mecanum_sim`: 4-Wheel Mecanum Simulation Platform
 
-`mecanum_sim` is a high-fidelity, modular, model-agnostic robotics simulation platform developed in MuJoCo for 4-wheel mecanum Autonomous Mobile Robots (AMRs). Built for industrial payload logistics, domestic utility, and autonomous navigation research, the platform implements physics-grounded multibody contact dynamics, velocity-controlled servo actuation, direction-preserving holonomic kinematics, native ROS 2 compatibility (zero `rclpy` dependency), and embedded firmware C-header generation for real-world MCU deployment (STM32/ESP32).
+`mecanum_sim` is a high-fidelity, modular, model-agnostic robotics simulation platform developed in MuJoCo for 4-wheel mecanum Autonomous Mobile Robots (AMRs). Built for payload logistics, domestic utility, and autonomous navigation research, the platform implements physics-grounded multibody contact dynamics, velocity-controlled servo actuation, direction-preserving holonomic kinematics, native ROS 2 compatibility, and embedded firmware C-header generation for real-world MCU deployment (STM32/ESP32).
 
 ---
 
