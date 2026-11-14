@@ -70,6 +70,10 @@ def run_single_robot(args: argparse.Namespace, robot_key: str) -> Optional[Path]
             output_dir=str(out_dir),
             no_csv=args.no_csv,
             non_interactive=args.non_interactive,
+            goal=args.goal,
+            blind_start=args.blind_start,
+            sensor_range=args.sensor_range,
+            use_gt_pose=args.use_gt_pose,
         )
         res = sim.run()
         csv_path = Path(res["csv_path"]) if res.get("csv_path") else None
@@ -99,8 +103,8 @@ def main() -> None:
     parser.add_argument(
         "--mode",
         default="free",
-        choices=["free", "path", "draw"],
-        help="Operation mode ('free', 'path', 'draw'). Default: 'free'.",
+        choices=["free", "path", "draw", "nav"],
+        help="Operation mode ('free', 'path', 'draw', 'nav'). Default: 'free'.",
     )
     parser.add_argument("--gui", action="store_true", help="Launch interactive 3D viewer.")
     parser.add_argument("--no-front-cam", action="store_true", help=argparse.SUPPRESS)
@@ -130,6 +134,29 @@ def main() -> None:
     parser.add_argument("--no-plot", action="store_true", help="Suppress automatic plot generation.")
     parser.add_argument("--no-csv", action="store_true", help="Suppress telemetry CSV export.")
     parser.add_argument("--non-interactive", action="store_true", help="Run draw mode headlessly.")
+    parser.add_argument(
+        "--goal",
+        type=float,
+        nargs="+",
+        default=None,
+        help="Target goal pose [x y] or [x y yaw] in meters/radians for nav mode.",
+    )
+    parser.add_argument(
+        "--blind-start",
+        action="store_true",
+        help="Initialize MCL globally across free space in nav mode.",
+    )
+    parser.add_argument(
+        "--sensor-range",
+        type=float,
+        default=3.0,
+        help="Maximum range in meters for virtual ToF sensors in nav mode (default: 3.0).",
+    )
+    parser.add_argument(
+        "--use-gt-pose",
+        action="store_true",
+        help="Use ground-truth pose instead of MCL estimate for path tracking in nav mode.",
+    )
 
     args = parser.parse_args()
     out_dir = Path(args.output_dir)

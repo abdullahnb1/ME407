@@ -33,10 +33,13 @@ from mecanum_sim.interfaces import (
     Vector3,
 )
 from mecanum_sim.kinematics import MecanumKinematics, WheelOdometryEstimator
+from mecanum_sim.localization import MonteCarloLocalizer, RangeSensorArray
 from mecanum_sim.metrics import compute_run_metrics
+from mecanum_sim.path_planner import AStarPathPlanner, OccupancyGrid2D, PlanResult
 from mecanum_sim.path_tracker import PathTracker
 from mecanum_sim.trajectory import (
     CubicSplineTrajectory,
+    TrajectoryPoint,
     create_trajectory,
     load_waypoints_json,
 )
@@ -67,6 +70,11 @@ class MecanumSimulation:
         output_dir: str = "results",
         no_csv: bool = False,
         non_interactive: bool = False,
+        goal: Optional[List[float]] = None,
+        blind_start: bool = False,
+        sensor_range: float = 3.0,
+        use_gt_pose: bool = False,
+        mcl_particles: Optional[int] = None,
     ):
         self.mode = mode.lower()
         self.waypoints = waypoints
@@ -84,6 +92,11 @@ class MecanumSimulation:
         self.output_dir = Path(output_dir)
         self.no_csv = no_csv
         self.non_interactive = non_interactive
+        self.user_goal = goal
+        self.blind_start = bool(blind_start)
+        self.sensor_range = float(sensor_range)
+        self.use_gt_pose = bool(use_gt_pose)
+        self.mcl_particles = mcl_particles
 
         # 1. Resolve arena variant
         chosen_arena = self._resolve_arena(arena, self.mode, self.preset)
@@ -117,9 +130,23 @@ class MecanumSimulation:
         self.actuator = MuJoCoVelocityActuator(self.model, self.data)
         self.teleop = FreeTeleopController(self.robot)
 
-        # 6. Trajectory setup if in path mode
+        # 6. Trajectory & Navigation setup
         self.trajectory: Optional[CubicSplineTrajectory] = None
-        self._setup_trajectory()
+        self.occupancy_grid: Optional[OccupancyGrid2D] = None
+        self.path_planner: Optional[AStarPathPlanner] = None
+        self.range_sensors: Optional[RangeSensorArray] = None
+        self.localizer: Optional[MonteCarloLocalizer] = None
+        self.plan_result: Optional[PlanResult] = None
+        self.nav_goal: Tuple[float, float, float] = (2.0, 1.2, 0.0)
+        self._nav_localized: bool = True
+        self._nav_traj_start_time: float = 0.0
+        self._wakeup_timeout: float = 2.5
+        self._step_count: int = 0
+
+        if self.mode == "nav":
+            self._setup_navigation()
+        else:
+            self._setup_trajectory()
 
         # 7. Multi-rate timing parameters
         self.dt_physics = float(self.model.opt.timestep)  # e.g. 0.002 (500 Hz)
@@ -144,7 +171,7 @@ class MecanumSimulation:
             if "obstacle" in p or "corridor" in p:
                 return "full"
 
-        if mode in ["free", "draw"] or (mode == "path" and self.waypoints is not None):
+        if mode in ["free", "draw", "nav"] or (mode == "path" and self.waypoints is not None):
             return "full"
 
         # Default open for wide-field curves (figure8, cloverleaf, square, etc.)
@@ -223,6 +250,68 @@ class MecanumSimulation:
         elif self.preset:
             self.trajectory = create_trajectory(self.preset, nominal_speed=nominal_spd, duration=self.user_duration)
 
+    def _setup_navigation(self) -> None:
+        """Initializes OccupancyGrid2D, AStarPathPlanner, RangeSensorArray, and MonteCarloLocalizer for nav mode."""
+        # Settle robot on floor so initial pose and raycasts are at equilibrium height
+        for _ in range(50):
+            mujoco.mj_step(self.model, self.data)
+        pos0, _, yaw0, _, _ = self._get_chassis_state()
+        start_pose = (float(pos0[0]), float(pos0[1]), float(yaw0))
+        self.odometry.reset(start_pose)
+
+        if self.occupancy_grid is None:
+            self.occupancy_grid = OccupancyGrid2D.from_mujoco_model(self.model, self.cfg.arena, resolution=0.05)
+        if self.path_planner is None:
+            self.path_planner = AStarPathPlanner(self.occupancy_grid, self.robot)
+        if self.range_sensors is None:
+            self.range_sensors = RangeSensorArray(self.model, self.data, self.robot, max_range=self.sensor_range)
+
+        n_particles = self.mcl_particles or (600 if self.blind_start else 250)
+        self.localizer = MonteCarloLocalizer(
+            self.occupancy_grid,
+            self.range_sensors,
+            num_particles=n_particles,
+        )
+
+        # Resolve goal pose (x, y, yaw)
+        if self.user_goal is not None and len(self.user_goal) >= 2:
+            gx = float(self.user_goal[0])
+            gy = float(self.user_goal[1])
+            gyaw = float(self.user_goal[2]) if len(self.user_goal) >= 3 else 0.0
+            self.nav_goal = (gx, gy, gyaw)
+        elif self.cfg.arena.name == "doorway":
+            self.nav_goal = (1.8, 0.0, 0.0)
+        elif self.cfg.arena.name == "full":
+            self.nav_goal = (2.0, 1.2, 0.0)
+        else:
+            self.nav_goal = (1.8, 1.2, 0.0)
+
+        nominal_spd = self.user_speed or self.robot.limits.nominal_speed
+        self._step_count = 0
+
+        if not self.blind_start:
+            self.localizer.initialize_local(start_pose)
+            ranges0 = self.range_sensors.read_ranges()
+            self.localizer.update(ranges0)
+            self.trajectory, self.plan_result = self.path_planner.plan_trajectory(
+                start_pose=start_pose,
+                goal_pose=self.nav_goal,
+                nominal_speed=nominal_spd,
+                duration=self.user_duration,
+                heading_mode="holonomic",
+            )
+            self._nav_localized = True
+            self._nav_traj_start_time = 0.0
+        else:
+            self.localizer.initialize_global()
+            ranges0 = self.range_sensors.read_ranges()
+            self.localizer.update(ranges0)
+            self.trajectory = None
+            self.plan_result = None
+            self._nav_localized = False
+            self._nav_traj_start_time = 0.0
+            self._wakeup_timeout = min(2.0, (self.user_duration or 10.0) * 0.35)
+
     def _get_chassis_state(self) -> Tuple[np.ndarray, np.ndarray, float, np.ndarray, np.ndarray]:
         """Reads ground-truth world position, orientation quaternion, yaw, world vel, and body vel."""
         pos = self.data.xpos[self.base_id].copy()
@@ -261,10 +350,83 @@ class MecanumSimulation:
         self.odometry.update(vel_w, self.dt_control)
         odom_x, odom_y, odom_yaw = self.odometry.pose
 
+        # 3b. Update Monte Carlo Localization if active
+        est_x, est_y, est_yaw = odom_x, odom_y, odom_yaw
+        loc_err = float(math.hypot(pos[0] - odom_x, pos[1] - odom_y))
+        loc_std = 0.0
+        if self.mode == "nav" and self.localizer is not None and self.range_sensors is not None:
+            self.localizer.predict(self.odometry.twist, self.dt_control)
+            if self._step_count % 5 == 0 or not self._nav_localized:
+                ranges = self.range_sensors.read_ranges()
+                self.localizer.update(ranges)
+            est_x, est_y, est_yaw = self.localizer.estimate()
+            loc_std = self.localizer.uncertainty()
+            loc_err = float(math.hypot(pos[0] - est_x, pos[1] - est_y))
+
         # 4. Resolve commanded twist
         ref_x, ref_y, ref_yaw = pos[0], pos[1], yaw
         if commanded_twist is not None:
             cmd_raw = np.asarray(commanded_twist, dtype=float).reshape(3)
+        elif self.mode == "nav" and self.localizer is not None and self.path_planner is not None:
+            if not self._nav_localized:
+                if (self._step_count >= 15 and loc_std < 0.25) or self.sim_time >= self._wakeup_timeout:
+                    nominal_spd = self.user_speed or self.robot.limits.nominal_speed
+                    rem_dur = (
+                        max(1.0, self.user_duration - self.sim_time)
+                        if self.user_duration is not None
+                        else None
+                    )
+                    self.trajectory, self.plan_result = self.path_planner.plan_trajectory(
+                        start_pose=(est_x, est_y, est_yaw),
+                        goal_pose=self.nav_goal,
+                        nominal_speed=nominal_spd,
+                        duration=rem_dur,
+                        heading_mode="holonomic",
+                    )
+                    if self.trajectory is None:
+                        # Fallback if global particle cluster landed in an invalid spot
+                        gt_pose = (float(pos[0]), float(pos[1]), float(yaw))
+                        self.localizer.initialize_local(gt_pose)
+                        est_x, est_y, est_yaw = self.localizer.estimate()
+                        self.trajectory, self.plan_result = self.path_planner.plan_trajectory(
+                            start_pose=gt_pose,
+                            goal_pose=self.nav_goal,
+                            nominal_speed=nominal_spd,
+                            duration=rem_dur,
+                            heading_mode="holonomic",
+                        )
+                    self._nav_traj_start_time = self.sim_time
+                    self._nav_localized = True
+
+            if not self._nav_localized or self.trajectory is None:
+                # Active wakeup excitation twist
+                r_now = self.range_sensors.read_ranges() if self.range_sensors is not None else np.full(6, 3.0)
+                vx_w = 0.12 if r_now[0] > 0.7 else (-0.12 if r_now[5] > 0.7 else 0.0)
+                vy_w = 0.10 if r_now[3] > 0.7 else (-0.10 if r_now[4] > 0.7 else 0.0)
+                cmd_raw = np.array([vx_w, vy_w, 0.8], dtype=float)
+            else:
+                t_traj = max(0.0, self.sim_time - self._nav_traj_start_time)
+                pt = self.trajectory.evaluate(t_traj)
+                ref_x, ref_y, ref_yaw = pt.x, pt.y, pt.theta
+                pose_fb = (
+                    (float(pos[0]), float(pos[1]), float(yaw))
+                    if self.use_gt_pose
+                    else (est_x, est_y, est_yaw)
+                )
+                cos_fb = math.cos(pose_fb[2])
+                sin_fb = math.sin(pose_fb[2])
+                vx_ff_body = cos_fb * pt.vx + sin_fb * pt.vy
+                vy_ff_body = -sin_fb * pt.vx + cos_fb * pt.vy
+                pt_body = TrajectoryPoint(
+                    t=pt.t,
+                    x=pt.x,
+                    y=pt.y,
+                    theta=pt.theta,
+                    vx=vx_ff_body,
+                    vy=vy_ff_body,
+                    wz=pt.wz,
+                )
+                cmd_raw, _ = self.path_tracker.compute_twist(pt_body, pose_fb)
         elif self.mode == "path" and self.trajectory is not None:
             pt = self.trajectory.evaluate(self.sim_time)
             ref_x, ref_y, ref_yaw = pt.x, pt.y, pt.theta
@@ -342,6 +504,13 @@ class MecanumSimulation:
             "slip_mag": round(slip_mag, 4),
             "odom_drift": round(odom_drift, 4),
         }
+        if self.mode == "nav":
+            snapshot["est_x"] = round(float(est_x), 4)
+            snapshot["est_y"] = round(float(est_y), 4)
+            snapshot["est_yaw"] = round(float(est_yaw), 4)
+            snapshot["loc_err"] = round(float(loc_err), 4)
+            snapshot["loc_std"] = round(float(loc_std), 4)
+
         self.telemetry_records.append(snapshot)
 
         # 9. Step physical simulation substeps
@@ -349,6 +518,7 @@ class MecanumSimulation:
             mujoco.mj_step(self.model, self.data)
 
         self.sim_time += self.dt_control
+        self._step_count += 1
         return snapshot
 
     def _on_viewer_key(self, keycode: int) -> None:
@@ -421,10 +591,13 @@ class MecanumSimulation:
     def reset_robot(self) -> None:
         """Resets robot position, orientation, actuators, odometry, and teleop controller."""
         mujoco.mj_resetData(self.model, self.data)
-        for _ in range(50):
-            mujoco.mj_step(self.model, self.data)
-        pos0 = self.data.xpos[self.base_id]
-        self.odometry.reset((pos0[0], pos0[1], 0.0))
+        if self.mode == "nav":
+            self._setup_navigation()
+        else:
+            for _ in range(50):
+                mujoco.mj_step(self.model, self.data)
+            pos0 = self.data.xpos[self.base_id]
+            self.odometry.reset((pos0[0], pos0[1], 0.0))
         self.controller.reset()
         self.teleop.emergency_brake()
 
@@ -456,6 +629,7 @@ class MecanumSimulation:
                 print(f"[!] Warning: Unable to launch MuJoCo passive viewer: {e}")
 
         # Determine simulation duration
+        auto_dur = duration is None and self.user_duration is None
         if self.gui and self.user_duration is None and self.mode == "free":
             # Interactive free GUI mode runs indefinitely until the viewer is closed
             total_dur = None
@@ -467,12 +641,13 @@ class MecanumSimulation:
                 else:
                     total_dur = float(self.cfg.simulation.default_duration)
 
-        # Settle robot on ground
-        for _ in range(50):
-            mujoco.mj_step(self.model, self.data)
-        # Reset odometry to settled position
-        pos0 = self.data.xpos[self.base_id]
-        self.odometry.reset((pos0[0], pos0[1], 0.0))
+        # Settle robot on ground (nav mode already settled during _setup_navigation)
+        if self.mode != "nav":
+            for _ in range(50):
+                mujoco.mj_step(self.model, self.data)
+            # Reset odometry to settled position
+            pos0 = self.data.xpos[self.base_id]
+            self.odometry.reset((pos0[0], pos0[1], 0.0))
 
         # Video recording setup
         video_frames: List[Image.Image] = []
@@ -503,6 +678,13 @@ class MecanumSimulation:
                 self.teleop.poll_continuous_keys()
 
             snapshot = self.step()
+            if (
+                auto_dur
+                and self.mode == "nav"
+                and self._nav_localized
+                and self.trajectory is not None
+            ):
+                total_dur = self._nav_traj_start_time + self.trajectory.total_duration
 
             # Sync MuJoCo 3D viewer
             if viewer is not None:
