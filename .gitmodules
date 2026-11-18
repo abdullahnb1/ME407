@@ -1,0 +1,3 @@
+[submodule "6-Software/omnw_software"]
+	path = 6-Software/omnw_software
+	url = git@github.com:abdullahnb1/omn_software.git
