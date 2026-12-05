@@ -1,4 +1,4 @@
-# ME407 - Mechanical Engineering Design
+# ME407 - Mechanical Engineering Design Graduation Project
 
 [![Course](https://img.shields.io/badge/Course-ME407%20Design%20Project-blue.svg)](https://github.com/abdullahnb1/ME407)
 [![Academic Term](https://img.shields.io/badge/Term-Fall%202026--2027-informational.svg)](https://github.com/abdullahnb1/ME407)
@@ -22,12 +22,12 @@ Throughout the term, design teams follow a rigorous, professional engineering de
 
 ---
 
-## 🚀 Project Overview
+## Project Overview
 
 > **Project Title:** Design of a Modular Omniwheel Autonomous Mobile Robot for Domestic Assistance and Indoor Transport  
 > **Sponsor:** METU ROMER (Center for Robotics and Artificial Intelligence)  
-> **Brief Description:** A low-profile, whisper-quiet holonomic autonomous vehicle featuring a standardized quick-release payload deck. Designed to seamlessly transition between an assistive robotic arm, a LiDAR/SLAM mapping unit, and a silent domestic courier ("getir-götür" platform) for household chores and elderly care.  
-> **Detailed Proposal:** See [`00-Project Proposel/`](00-Project%20Proposel/) for the detailed proposals and specifications ([v1](00-Project%20Proposel/v1/) and [v2](00-Project%20Proposel/v2/)).
+> **Brief Description:** A low-profile, whisper-quiet holonomic autonomous vehicle featuring a standardized quick-release payload deck. Designed to seamlessly transition between an assistive robotic arm, a LiDAR/SLAM mapping unit, and a silent domestic courier for household chores and elderly care.  
+> **Detailed Proposal:** See [`0_project_proposal/`](0_project_proposal/) for the detailed proposals and specifications ([v1](0_project_proposal/v1/) and [v2](0_project_proposal/v2/)).
 
 ### Key Objectives
 - [ ] Formulate omnidirectional kinematics and design 3D CAD chassis with a quick-release payload latching mechanism.
@@ -38,14 +38,14 @@ Throughout the term, design teams follow a rigorous, professional engineering de
 
 ---
 
-## 👥 Team Members & Roles
+## Team Members & Roles
 
 Our project team consists of **8 multidisciplinary engineers**. Each member takes ownership of a primary domain while collaborating across all phases of the design cycle:
 
 | # | Name | Title / Primary Role | Key Responsibilities | GitHub / Contact |
 |---|------|----------------------|----------------------|------------------|
 | 1 | **Abdullah Naci Bodur** | Electronics, Power & Communication Lead | PDB & BMS design, regulated power rails, wiring harness, low-level microcontroller & autonomous bus integration | [@abdullahnb1](https://github.com/abdullahnb1) |
-| 2 | **Ali Firas Ali Al-Bdaer** | Control Algorithms & Simulation Lead | Dynamic modeling, vehicle simulation in MATLAB/Gazebo, closed-loop PID motion control algorithms | *[Contact]* |
+| 2 | **Ali Al-Bdaer** | Control Algorithms & Simulation Lead | Dynamic modeling, vehicle simulation in MATLAB/MuJoCo, closed-loop PID motion control algorithms | [@ali-albdaer](https://github.com/ali-albdaer) |
 | 3 | **Zeynep Naz Alper** | Mechanism Design & Kinematics Lead | Forward/inverse kinematics for omnidirectional motion, transmission CAD, modular quick-release latching deck | *[Contact]* |
 | 4 | **Onur Çelik** | Mechanical Design & Chassis Lead | Primary chassis framing, baseplate structure, physical packaging layout, CAD assembly hierarchy | *[Contact]* |
 | 5 | **Hana Soliman** | Mechanical Design & Static Analysis Lead | Static FEA, payload mounting stress/deflection analysis, chassis load-bearing capacity and safety factor verification | *[Contact]* |
@@ -53,44 +53,42 @@ Our project team consists of **8 multidisciplinary engineers**. Each member take
 | 7 | **Omar Atoui** | Thermal Management & Fluid Analysis Lead | Electronic enclosure heat dissipation, motor/battery thermal management, fluid dynamics for spill-resistant transport | *[Contact]* |
 | 8 | **İrfan Eren Kalaycı** | Mechanical Design & Vibration Analysis Lead | Rigid wheel mounting brackets and hub assemblies, vibration analysis, structural integrity, DFMA | *[Contact]* |
 
-*(Note: Roles and titles can be fine-tuned to match your team's specific distribution of tasks.)*
-
 ---
 
-## 📂 Repository Structure
+## Repository Structure
 
 The repository is structured to organize all design phases, course submissions, and technical assets:
 
 ```text
 ME407/
-├── 00-Project Proposel/       # Project proposal packages (v1 detailed proposal & v2 topic proposal)
+├── 0_project_proposal/        # Project proposal packages (v1 detailed proposal & v2 topic proposal)
 │   ├── v1/                    # Initial detailed project proposal (PDF, MD, TeX)
 │   └── v2/                    # Sponsored project topic proposal (PDF, MD, TeX, Concept Render)
-├── 1-Reports/                 # Formal course milestone reports
+├── 1_reports/                 # Formal course milestone reports
 │   ├── R 1/                   # State-of-the-Art & Patent Survey Report
 │   ├── R 2/                   # Problem Definition & Design Specifications
 │   ├── R 3/                   # Project Planning & Management Report
 │   ├── R 4/                   # Conceptual Design Report
 │   ├── R 5/                   # Detailed Design Report
 │   └── R 6/                   # Final Term Report & Executive Summary
-├── 2-Workshops/               # Weekly workshop presentation slides and notes
-│   ├── WS1/ to WS7/           # Workshop materials (Discussions, Brainstorming, Calculations)
-├── 3-Images/                  # High-resolution renders, mock-up photos, diagrams
-├── 4-Mechanics/               # Analytical calculations, FEA reports, stress analysis sheets
-├── 5-Electronics/             # Circuit schematics, wiring diagrams, component datasheets
-├── 6-Software/                # Source code, firmware, control scripts, data processing
-├── 7-Cad Files/               # 3D models (STEP, SLDPRT, SLDASM), 2D drawings (DXF, PDF)
-├── 8-Literature Survey/       # Academic papers, patents, datasheets, industry standards
-├── 9-Meeting Minutes/         # Weekly team meeting minutes and action items
-├── Project_Group_Member_Selection_Form.xlsx # Submitted selection and preference ranking form
-├── ME407 Tentative Course Outline...pdf # Course syllabus and milestone schedule
+├── 2_workshops/               # Weekly workshop presentation slides and notes
+│   └── WS1/ to WS7/           # Workshop materials (Discussions, Brainstorming, Calculations)
+├── 3_media/                   # High-resolution renders, mock-up photos, diagrams
+├── 4_mechanics/               # Analytical calculations, FEA reports, stress analysis sheets
+├── 5_electronics/             # Circuit schematics, wiring diagrams, component datasheets
+├── 6_software/                # Source code, firmware, control scripts, data processing
+│   └── mecanum_software/      # Git submodule for robot software stack
+├── 7_cad_files/               # 3D models (STEP, SLDPRT, SLDASM), 2D drawings (DXF, PDF)
+├── 8_meeting_minutes/         # Weekly team meeting minutes and action items
+├── 9_course_docs/             # Course syllabus, project topics, and group selection form
 ├── .gitignore                 # Excludes CAD backups, OS junk, and temporary files
+├── .gitmodules                # Git submodule configuration
 └── README.md                  # Project overview, team roster, and repository documentation
 ```
 
 ---
 
-## 📅 Course Milestones & Deliverables
+## Course Milestones & Deliverables
 
 | Deliverable | Description | Due Date (Tentative) |
 |-------------|-------------|----------------------|
@@ -106,7 +104,7 @@ ME407/
 
 ---
 
-## ⚙️ Collaboration & Git Guidelines
+## Collaboration & Git Guidelines
 
 To maintain a smooth workflow among all 8 team members:
 - **Branching Strategy:** Use feature branches for major additions (e.g. `feature/cad-chassis`, `feature/motor-controller`) and open Pull Requests before merging into `main`.
