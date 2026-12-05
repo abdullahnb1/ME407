@@ -1,3 +1,3 @@
 [submodule "6-Software/mecanum_software"]
-	path = 6-Software/mecanum_software
+	path = 6_software/mecanum_software
 	url = https://github.com/ali-albdaer/mecanum_software.git

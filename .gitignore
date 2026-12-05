@@ -1,60 +1,29 @@
-# OS generated files
+# OS
 .DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
 Thumbs.db
-[Dd]esktop.ini
+Desktop.ini
 
-# CAD / CAE Temporary & Backup Files
-# SolidWorks temporary files
-~$*
-*.~*
-*.sldprt.bak
-*.sldasm.bak
-*.slddrw.bak
-*.bak
+# Editors / IDEs
+.vscode/
+.idea/
 *.swp
-*.tmp
-# Fusion 360 / Inventor / AutoCAD / Creo
-*.dwl
-*.dwl2
-*.log
-*.err.*
-*.trail.*
 
-# Office / LaTeX temporary files
-~$*.doc*
-~$*.ppt*
-~$*.xls*
-*.synctex.gz
+# Office & CAD lock / backup / temp files
+~$*
+*.bak
+*.tmp
+
+# LaTeX build artifacts
 *.aux
 *.bbl
 *.blg
-*.fls
 *.fdb_latexmk
-*.toc
+*.fls
+*.log
 *.out
+*.synctex.gz
+*.toc
 
-# Software / Programming environments
-__pycache__/
-*.py[cod]
-*$py.class
-.venv/
-venv/
-env/
+# Local / private files
 .env
-node_modules/
-build/
-dist/
-*.o
-*.obj
-*.exe
-.idea/
-.vscode/
-*.swp
-
-# Others
 local/
